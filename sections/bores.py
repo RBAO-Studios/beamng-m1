@@ -77,7 +77,11 @@ def lining(HI,LO,COL,cell,ground0,stats):
                     if any(over(o) for o in HERE if o is not b):break
                     q=col(l,-1.5);L.append(q)
                     if q[1][2]<p[2]+.4:break
-            for L in(left,right,[col(l,z) for l,z in O[3:18]]):
+            crown=[col(l,z) for l,z in O[3:18]];row=left[::-1]+crown+right          # one calm top edge along the whole face
+            t=np.array([q[1][2] for q in row]);xy=np.array([q[1][:2] for q in row]);pos_=np.r_[0,np.cumsum(np.hypot(*np.diff(xy,axis=0).T))]
+            top_=np.array([t[np.abs(pos_-u_)<3.5].max() for u_ in pos_]);cap=np.array([(top_*np.exp(-((pos_-u_)/3.)**2)).sum()/np.exp(-((pos_-u_)/3.)**2).sum() for u_ in pos_])
+            for q,z_,g_ in zip(row,cap,t):z_=max(z_,q[0][2]+.05);q[1][2]=z_;q[2][2]=min(z_-.15,g_-.5)
+            for L in(left,right,crown):
                 for p,q in zip(L[:-1],L[1:]):
                     k=cell(*p[0][:2]);uv=lambda P:[((x[0]+x[1])/24,x[2]/12) for x in P]
                     for M in(HI,LO,COL):

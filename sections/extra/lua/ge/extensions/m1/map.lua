@@ -115,7 +115,7 @@ local function canvas(w, h)
     for _, p in ipairs(route.stops) do
       local x, y = at(p.pos[1], p.pos[2])
       if p.section > 0 and inside(x, y, 0) then
-        im.ImDrawList_AddCircleFilled(dl, im.ImVec2(x, y), 4, p.kind == 'service' and col.fuel or col.rest)
+        im.ImDrawList_AddCircleFilled(dl, im.ImVec2(x, y), k > 0.004 and 4 or 2, p.kind == 'service' and col.fuel or col.rest)
         if hover and math.abs(mx + o.x + w / 2 - x) < 7 and math.abs(my + o.y + h / 2 - y) < 7 then
           tip = string.format('%s\n%s, %s, km %.0f', p.name, p.kind == 'service' and 'Service centre' or 'Rest area', p.side, p.km)
         end
@@ -127,7 +127,7 @@ local function canvas(w, h)
     for _, p in ipairs(route.places) do
       local x, y = at(p.pos[1], p.pos[2])
       if inside(x, y, 0) then
-        im.ImDrawList_AddCircleFilled(dl, im.ImVec2(x, y), 3, col.text)
+        im.ImDrawList_AddCircleFilled(dl, im.ImVec2(x, y), k > 0.004 and 3 or 1.5, col.text)
         label(x, y, (p.title:gsub(', northbound$', ''):gsub(', southbound$', ''):gsub('^Northbound start, ', ''):gsub('^Southbound start, ', '')), col.text)
       end
     end
@@ -142,7 +142,7 @@ local function canvas(w, h)
 end
 
 local function window()
-  im.SetNextWindowSize(im.ImVec2(760, 720), im.Cond_FirstUseEver)
+  im.SetNextWindowSize(im.ImVec2(840, 720), im.Cond_FirstUseEver)
   if im.Begin('M1 / A1 route map', open) then
     local cx, cy = car()
     if cx then
@@ -158,10 +158,10 @@ local function window()
     im.SameLine(); im.Checkbox('Places', SHOW.places)
     im.SameLine(); im.Checkbox('Rest areas and service centres', SHOW.stops)
     local a = im.GetContentRegionAvail()
-    local w, h = math.max(150, a.x - 250), math.max(150, a.y)
+    local w, h = math.max(150, a.x - 330), math.max(150, a.y)
     canvas(w, h)
     im.SameLine()
-    im.BeginChild1('m1places', im.ImVec2(240, h), true)
+    im.BeginChild1('m1places', im.ImVec2(320, h), true)
     for i, s in ipairs(route.sections) do
       if im.CollapsingHeader1(string.format('%d. %s%s', i, s.title, i == here.section and '  (here)' or '')) then
         for n, p in ipairs(route.places) do
