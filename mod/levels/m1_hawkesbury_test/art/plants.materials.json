@@ -237,7 +237,6 @@
   "doubleSided": true,
   "invertBackFaceNormals": true,
   "subSurface": true,
-  "translucentZWrite": true,
   "version": 1.5
  },
  "scraggly_branches": {
@@ -268,7 +267,6 @@
   "doubleSided": true,
   "invertBackFaceNormals": true,
   "subSurface": true,
-  "translucentZWrite": true,
   "version": 1.5
  },
  "m_scraggly_distant": {
@@ -294,7 +292,6 @@
   "doubleSided": true,
   "invertBackFaceNormals": true,
   "subSurface": true,
-  "translucentZWrite": true,
   "version": 1.5
  },
  "fluffy": {
@@ -320,7 +317,6 @@
   "doubleSided": true,
   "invertBackFaceNormals": true,
   "subSurface": true,
-  "translucentZWrite": true,
   "version": 1.5
  },
  "leaves_thin": {
@@ -329,8 +325,7 @@
   "class": "Material",
   "Stages": [],
   "groundDepth": 1,
-  "groundType": "leaves_thin",
-  "version": 1.5
+  "groundType": "leaves_thin"
  },
  "leaves_strong": {
   "name": "leaves_strong",
@@ -338,7 +333,6 @@
   "class": "Material",
   "Stages": [],
   "groundDepth": 0.6,
-  "groundType": "leaves_strong",
-  "version": 1.5
+  "groundType": "leaves_strong"
  }
 }

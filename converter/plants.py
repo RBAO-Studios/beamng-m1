@@ -23,4 +23,6 @@ M=dict([
  m('m_scraggly_distant',st(sc+'t_scraggly_distant/t_scraggly_distant'),alphaRef=80,subSurfaceIntensity=1,dynamicCubemap=True,**F),
  m('fluffy',st('foliage/bush/t_fluffy/t_fluffy'),alphaRef=84,subSurfaceIntensity=1,annotation='NATURE',**F),
  m('leaves_thin',None,groundDepth=1,groundType='leaves_thin'),m('leaves_strong',None,groundDepth=.6,groundType='leaves_strong')])
+for k in('scraggly','scraggly_branches','m_scraggly_distant','fluffy'):del M[k]['translucentZWrite']
+for k in('leaves_thin','leaves_strong'):del M[k]['version']
 json.dump(M,open('plants.materials.json','w'),indent=1);print(len(M),'plant materials',sum(k.endswith('Map') for d in M.values() for s in d['Stages'] for k in s),'texture links')
