@@ -25,8 +25,13 @@ def blocks(A,B,C_):                       # triangles that hang across a tunnel'
     out=np.zeros(len(A),bool);M=(A+B+C_)/3
     for b in HERE:
         k=np.where((M[:,0]>b['lo'][0])&(M[:,0]<b['hi'][0])&(M[:,1]>b['lo'][1])&(M[:,1]<b['hi'][1]))[0]
-        for f in([1,0,0],[0,1,0],[0,0,1],[.5,.5,0],[0,.5,.5],[.5,0,.5],[.34,.33,.33],[.7,.15,.15],[.15,.7,.15],[.15,.15,.7]):
-            p=A[k]*f[0]+B[k]*f[1]+C_[k]*f[2];s,la,z,w=local(b,p[:,0],p[:,1]);out[k]|=(s>b['u']+.3)&(s<b['v']-.3)&(np.abs(la)<w+.3)&(p[:,2]-z<8.5)
+        def test(k,F):
+            for f in F:
+                p=A[k]*f[0]+B[k]*f[1]+C_[k]*f[2];s,la,z,w=local(b,p[:,0],p[:,1]);e=p[:,2]-z
+                out[k]|=(s>b['u']+.1)&(s<b['v']-.1)&(np.abs(la)<w+.3)&(e<8.5)|(s>b['u']-4)&(s<b['v']+4)&(np.abs(la)<w-.3)&(e>.25)&(e<8.5)
+        test(k,[[1,0,0],[0,1,0],[0,0,1],[.5,.5,0],[0,.5,.5],[.5,0,.5],[.34,.33,.33],[.7,.15,.15],[.15,.7,.15],[.15,.15,.7]])
+        s=local(b,M[k,0],M[k,1])[0];near=k[((np.abs(s-b['u'])<14)|(np.abs(s-b['v'])<14))&~out[k]]     # at the mouths look much closer
+        test(near,[[i/14,j/14,(14-i-j)/14] for i in range(15) for j in range(15-i)])
     return out
 def ends():return [(b['c'],e+(1.5 if e<1 else -1.5)) for b in HERE for e in b['deep']]
 def lining(HI,LO,COL,cell,ground0,stats):
@@ -67,6 +72,9 @@ def lining(HI,LO,COL,cell,ground0,stats):
                 for d in np.arange(1.2,26,1.6):
                     l=m+sd*(w+d);p=at(c,e,l)
                     if K.query(p[:2])[0]<2.2:break
+                    def over(o):
+                        s_,la,_,w_=local(o,p[:1],p[1:2]);return o['u']-2<s_[0]<o['v']+2 and abs(la[0])<w_[0]+1.7
+                    if any(over(o) for o in HERE if o is not b):break
                     q=col(l,-1.5);L.append(q)
                     if q[1][2]<p[2]+.4:break
             for L in(left,right,[col(l,z) for l,z in O[3:18]]):
