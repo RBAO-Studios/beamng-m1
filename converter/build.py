@@ -234,5 +234,50 @@ def barrier_part():
         h,l,cc=(M[k].done(cen(k)) if k in M else None for M in(HI,LO,COL))
         ms=[(f'barrier_a{rnd(radius(h[0]),700)}',h)]+([('barrier_a2',l)] if l else [])+([('Colmesh-1',cc)] if cc else [])
         emit(f'barrier_{k[0]}_{k[1]}'.replace('-','m'),'M1_barriers',k,ms,'Collision Mesh' if cc else 'None')
-dict(ground=ground_part,road=road_part,barrier=barrier_part)[PART]()
+def sign_part():
+    # ---------------------------------------------------------------- signs: faces from sign_tex.py, posts and heights as in the three.js model
+    S=json.load(open('signs/list.json'));F={(f['k'],json.dumps(f.get('t'))):f for f in json.load(open('signs/shapes.json'))};V=defaultdict(Mesh);COL=defaultdict(Mesh);rep=[]
+    g1=lambda x,y:float(ground(np.array([x]),np.array([y]))[0])
+    def box(M,x,y,z0,z1,ux,uy,hu,hv,mat):
+        c=[(x+ux*hu*a-uy*hv*b,y+uy*hu*a+ux*hv*b) for a,b in((-1,-1),(1,-1),(1,1),(-1,1))]
+        for k in range(4):
+            p,q=c[k],c[(k+1)%4];M.quad([[*p,z0],[*q,z0],[*q,z1],[*p,z1]],mat)
+        M.quad([[*q,z1] for q in c],mat)
+    for s in S:
+        f=F[(s['k'],json.dumps(s.get('t')))];w,h=f['fw'],f['fh'];x,y=s['x']-CX,s['y']-CY;n=np.array([s['nx'],s['ny']]);t=np.array([s['tx'],s['ty']]);H=s['h'];p=np.array([x,y]);key=cell(x,y)
+        assert s['m'] in('post','plate'),s['m']
+        if s['m']=='plate':c=p;bot=H-.75;d=n
+        elif s['k']=='gore':                       # the model puts these over the left lane: move on to where the ramp has split off
+            m_=min(chains[:2],key=lambda c:np.hypot(c['x']-x,c['y']-y).min());best=None
+            for c_,s0,s1 in TR.NEAR[2:]:
+                e=np.hypot(c_['x']-x,c_['y']-y)
+                if e.min()<12 and (best is None or e.min()<best[0]):best=(e.min(),c_,e.argmin()*c_['st'])
+            _,rc,rs=best;ok=False
+            for dirn in(1,-1):
+                for q_ in np.arange(0,160,2.):
+                    rr=rs+dirn*q_
+                    if not 0<rr<(rc['n']-1)*rc['st']:break
+                    cp=at(rc,rr,0.);j=np.hypot(m_['x']-cp[0],m_['y']-cp[1]).argmin();ms=j*m_['st'];o=at(m_,ms,0.);u=np.array([lp(m_,'nx',ms),lp(m_,'ny',ms)]);far=-(cp[:2]-o[:2])@u;ea=lp(m_,'L',ms)+lp(m_,'sl',ms);eb=far-lp(rc,'R',rr)-lp(rc,'sr',rr)
+                    if eb-ea>w+1.2:ok=True;break
+                if ok:break
+            assert ok,s;la=(ea+eb)/2;qe=at(m_,ms,-la);c=qe[:2];H=max(float(at(m_,ms,-ea)[2]),float(at(rc,rr,lp(rc,'R',rr))[2]));bot=H+1.6;t=np.array([-u[1],u[0]]);d=-t;print('exit sign moved',round(float(np.hypot(*(c-p))),1),'m, gap between the roads',round(float(eb-ea),1));n=u
+            for M in(V[key],COL[key]):box(M,*(c-d*.055),min(g1(*c),H)-.6,bot+h*.92,1,0,.035,.035,'m1_post')
+        else:
+            big=w>2.2;tall=1.7 if big else 1.6;lat=1.35+w/2
+            while lat>w/2-.5 and max(g1(*(p+n*lat)),g1(*(p+n*(lat+w*.45))))>H+tall-.2:lat-=.25
+            c=p+n*lat;gm=max(g1(*c),g1(*(c+n*w*.4)));bot=min(max(H+(1.7 if big else .75 if s['k'].startswith('chev') else 1.6),gm+.5),H+2.6)
+            if lat<w/2:bot=max(bot,H+2.4)
+            d=t if s['r'] else -t;m=1 if w<1.3 else 2 if w<3.6 else 3;r=.085 if big else .035
+            for i in range(m):
+                q=c+n*(0 if m==1 else (i/(m-1)-.5)*w*.66)-d*(.02+r);z0=min(g1(*q),H)-.6
+                for M in(V[key],COL[key]):box(M,*q,z0,bot+h*.92,1,0,r,r,'m1_post' if not big else 'm1_steel')
+        d=d/np.hypot(*d);R=np.array([-d[1],d[0]]);at3=lambda u,v,o:[*(c+R*(u-.5)*w+d*o),bot+(1-v)*h]     # u,v: picture position from the top left
+        for poly in f['polys']:
+            k=len(poly);P=np.array([at3(u,v,0) for u,v in poly]);uv=np.array(poly);uv[:,1]=1-uv[:,1];fan=np.array([[0,i,i+1] for i in range(1,k-1)])
+            V[key].add(np.c_[P,np.tile([d[0],d[1],0],(k,1)),uv],fan,f['mat']);B_=np.array([at3(u,v,-.012) for u,v in poly]);V[key].add(np.c_[B_,np.tile([-d[0],-d[1],0],(k,1)),0*uv],fan[:,::-1],'m1_sign_back')
+        cc=c-d*.006;box(COL[key],*cc,bot,bot+h,R[0],R[1],w/2,.02,'m1_steel');stats['signs']+=1
+        rep.append(dict(k=s['k'],mat=f['mat'],c=[*map(float,c),bot+h/2],d=list(map(float,d)),w=w,h=h,s=s['s'],chain=s['c'],bot=float(bot-H)))
+    json.dump(rep,open('signs/placed.json','w'))
+    for k in V:v,cc=V[k].done(cen(k)),COL[k].done(cen(k));emit(f'sign_{k[0]}_{k[1]}'.replace('-','m'),'M1_signs',k,[('sign_a2',v),('Colmesh-1',cc)],'Collision Mesh')
+dict(ground=ground_part,road=road_part,barrier=barrier_part,sign=sign_part)[PART]()
 json.dump(dict(objs=objs,stats=stats),open(f'build_{PART}.json','w'));print(PART,json.dumps(stats));print(len(objs),'objects')

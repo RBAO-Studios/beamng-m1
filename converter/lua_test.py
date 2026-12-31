@@ -26,7 +26,7 @@ def sync():
 ev=[];G.py_made=lambda n:ev.append((len(ev),1,n));G.py_del=lambda n:ev.append((len(ev),0,n))
 near=lambda g,d:{p['name'] for p in D['pieces'] if p['group']==g and ((p['pos'][0]-st['p'][0])**2+(p['pos'][1]-st['p'][1])**2)**.5<d}
 def need():
-    sync();miss=[n for g,d in(('M1_road',640),('M1_barriers',640),('M1_side',390)) for n in near(g,d)-live];assert not miss,miss
+    sync();miss=[n for g,d in(('M1_road',640),('M1_barriers',640),('M1_signs',640),('M1_side',390)) for n in near(g,d)-live];assert not miss,miss
     assert not {n[7:] for n in live if n[:7]=='ground_'}&{n[4:] for n in live if n[:4]=='low_'}
 M.onClientStartMission();
 def go(sec,v,path=None,chk=False):

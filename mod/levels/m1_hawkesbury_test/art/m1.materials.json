@@ -296,5 +296,549 @@
     ],
     "groundType": "GRASS",
     "materialTag0": "m1"
+  },
+  "m1_sign_nb_h1": {
+    "name": "m1_sign_nb_h1",
+    "mapTo": "m1_sign_nb_h1",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "55f016ac-9569-513c-ab54-78aa5c451cdf",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_nb_h1_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_sign_nb_hx": {
+    "name": "m1_sign_nb_hx",
+    "mapTo": "m1_sign_nb_hx",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "986b20de-f8e7-5f1b-93cb-b80b2310b462",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_nb_hx_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_sign_nb_re2": {
+    "name": "m1_sign_nb_re2",
+    "mapTo": "m1_sign_nb_re2",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "a432771d-111f-595e-9dea-93d8698b7679",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_nb_re2_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_sign_sb_h1": {
+    "name": "m1_sign_sb_h1",
+    "mapTo": "m1_sign_sb_h1",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "a9f93a79-2796-506f-88b0-5f0c92ec454f",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_sb_h1_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_sign_sb_hx": {
+    "name": "m1_sign_sb_hx",
+    "mapTo": "m1_sign_sb_hx",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "a925f94e-8a30-50ae-b24f-eb63920a375a",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_sb_hx_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_sign_sb_re1": {
+    "name": "m1_sign_sb_re1",
+    "mapTo": "m1_sign_sb_re1",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "810f8f36-1eae-548b-9540-3ceebc82d766",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_sb_re1_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_sign_sb_b2": {
+    "name": "m1_sign_sb_b2",
+    "mapTo": "m1_sign_sb_b2",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "170af43c-a3e0-5f5f-a773-d8ba6e668f71",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_sb_b2_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_sign_sb_b1": {
+    "name": "m1_sign_sb_b1",
+    "mapTo": "m1_sign_sb_b1",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "3a7d1a15-1fbb-59c7-a993-3653034d5430",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_sb_b1_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_sign_hawk": {
+    "name": "m1_sign_hawk",
+    "mapTo": "m1_sign_hawk",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "2d676c16-3954-5bf6-a550-787457ac3fec",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_hawk_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_sign_sp110": {
+    "name": "m1_sign_sp110",
+    "mapTo": "m1_sign_sp110",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "5e6f9f93-43be-5c65-ad0f-ba83db682725",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_sp110_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_sign_sp100": {
+    "name": "m1_sign_sp100",
+    "mapTo": "m1_sign_sp100",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "89303142-5886-5dfc-a9da-89de8390b51c",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_sp100_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_sign_keepleft": {
+    "name": "m1_sign_keepleft",
+    "mapTo": "m1_sign_keepleft",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "e962a062-0305-5fcd-96cd-54ad50405c30",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_keepleft_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_sign_steep": {
+    "name": "m1_sign_steep",
+    "mapTo": "m1_sign_steep",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "5158bb93-961c-5e90-943f-58290b6fdb48",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_steep_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_sign_lowgear": {
+    "name": "m1_sign_lowgear",
+    "mapTo": "m1_sign_lowgear",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "9b6fb762-eb7b-5ae9-9187-715eb33f4af9",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_lowgear_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_sign_laneendr": {
+    "name": "m1_sign_laneendr",
+    "mapTo": "m1_sign_laneendr",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "11b8c287-316a-564d-a164-12118b8bd2ed",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_laneendr_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_sign_laneends": {
+    "name": "m1_sign_laneends",
+    "mapTo": "m1_sign_laneends",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "6b72de09-42f2-5815-86bf-0563ce899f64",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_laneends_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_sign_gore": {
+    "name": "m1_sign_gore",
+    "mapTo": "m1_sign_gore",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "d76a114d-6ae4-5046-a75d-891bd10ad428",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_gore_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_sign_exs50": {
+    "name": "m1_sign_exs50",
+    "mapTo": "m1_sign_exs50",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "93e3ed83-5e17-5110-817f-65f72e72f3e0",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_exs50_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_sign_wrongway": {
+    "name": "m1_sign_wrongway",
+    "mapTo": "m1_sign_wrongway",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "9f21b2d4-f495-5ca7-99c8-39cd9e743329",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_wrongway_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_sign_start": {
+    "name": "m1_sign_start",
+    "mapTo": "m1_sign_start",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "bef1b9ae-e6dd-5159-a876-ae039d1d8c5d",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_start_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_sign_noped": {
+    "name": "m1_sign_noped",
+    "mapTo": "m1_sign_noped",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "f150574c-a707-54ad-b3b9-76fc5cd14593",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_noped_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_sign_chevl": {
+    "name": "m1_sign_chevl",
+    "mapTo": "m1_sign_chevl",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "203cd7ad-f8a6-511c-9c70-95b98c8b4438",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_chevl_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_sign_plate_pacifichighway": {
+    "name": "m1_sign_plate_pacifichighway",
+    "mapTo": "m1_sign_plate_pacifichighway",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "0353ff4e-cd9f-53df-b1d2-d5bc47f82eb9",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_plate_pacifichighway_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_sign_sp60": {
+    "name": "m1_sign_sp60",
+    "mapTo": "m1_sign_sp60",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "91ad94b4-3281-5c87-a685-bf6850019ada",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_sp60_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_sign_sp50": {
+    "name": "m1_sign_sp50",
+    "mapTo": "m1_sign_sp50",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "beb71b8a-6ed0-5394-aebe-eb8a3ac6cf67",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_sp50_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_sign_sp80": {
+    "name": "m1_sign_sp80",
+    "mapTo": "m1_sign_sp80",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "95d58047-02a4-55c5-8d88-9ee21039eab2",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_sp80_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_sign_back": {
+    "name": "m1_sign_back",
+    "mapTo": "m1_sign_back",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "1ba6a84d-f62e-5f45-a674-d3801289a74d",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.6,
+        "baseColorFactor": [
+          0.27,
+          0.29,
+          0.3,
+          1
+        ]
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
   }
 }

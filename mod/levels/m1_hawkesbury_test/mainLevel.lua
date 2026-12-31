@@ -11,6 +11,7 @@ local REPORT = '/m1_test_report.json'
 local RANGE = {
   M1_road     = { make = 2000, drop = 2300, solid = 650 },
   M1_barriers = { make = 2000, drop = 2300, solid = 650 },
+  M1_signs    = { make = 2000, drop = 2300, solid = 650 },
   M1_ground   = { make = 2000, drop = 2300 },
   M1_side     = { make = 800, drop = 1000, solid = 400 },
 }

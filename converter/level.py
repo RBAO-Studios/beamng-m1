@@ -23,6 +23,9 @@ M=[mat('m1_asphalt','ASPHALT',baseColorMap=T('m1_asphalt_b.color.png'),normalMap
  mat('m1_water',shadow=False,baseColorFactor=[.045,.085,.08,1],roughnessFactor=.12),
  mat('m1_ground_far',shadow=False,baseColorMap=T('m1_ground_far_b.color.png'),roughnessFactor=1)]
 M+=[mat(f'm1_ground_{j}','GRASS',baseColorMap=T(f'm1_ground_{j}_b.color.png'),detailMap=T('m1_ground_detail3.data.png'),detailScale=[544,544],roughnessFactor=1,useAnisotropic=True) for j in range(3)]
+for f in json.load(open('signs/shapes.json')):
+    shutil.copy(f"signs/tex/{f['mat']}_b.color.png",f'{B}/art/textures/');M.append(mat(f['mat'],'METAL',baseColorMap=T(f['mat']+'_b.color.png'),roughnessFactor=.45,useAnisotropic=True))
+M.append(mat('m1_sign_back','METAL',baseColorFactor=[.27,.29,.3,1],roughnessFactor=.6))
 json.dump({m['name']:m for m in M},open(f'{B}/art/m1.materials.json','w'),indent=2)
 # scene
 def items(rel,rows):
@@ -31,7 +34,7 @@ def ob(cls,name,parent=None,**k):
     d={'name':name,'class':cls,'persistentId':pid(cls+name)}
     if parent:d['__parent']=parent
     d.update(k);return d
-objs=[o for p in('ground','road','barrier') for o in json.load(open(f'build_{p}.json'))['objs']];groups=sorted({o['group'] for o in objs}-{'M1_side','M1_low'})   # the last two are made by mainLevel.lua only
+objs=[o for p in('ground','road','barrier','sign') for o in json.load(open(f'build_{p}.json'))['objs']];groups=sorted({o['group'] for o in objs}-{'M1_side','M1_low'})   # the last two are made by mainLevel.lua only
 items('',[ob('SimGroup','MissionGroup',enabled='1')]);items('MissionGroup',[ob('SimGroup',g,'MissionGroup') for g in['PlayerDropPoints','Sky']+groups])
 for g in groups:items('MissionGroup/'+g,[ob('TSStatic',o['name'],g,position=[round(q,3) for q in o['pos']],shapeName=f"{A}/shapes/m1v2/{o['name']}.dae",collisionType=o['coll'],decalType='None',**({} if o['shadow'] else {'castShadows':False})) for o in objs if o['group']==g])
 sp=[];rows=[]
