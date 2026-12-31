@@ -5,13 +5,21 @@ local M = {}
 
 local DATA = '/levels/m1_hawkesbury_test/m1_test.json'
 local REPORT = '/m1_test_report.json'
-local LOAD_IN, LOAD_OUT = 1400, 1700   -- metres: pieces appear and disappear at these distances
-local SOLID = 700                      -- metres: collision is rebuilt before a new piece gets this close
+-- Piece loading. Distances in metres to the centre of a piece: made, removed, and must be solid by.
+-- The full ground is never solid here, because that froze the game; a strip beside the road (M1_side) is.
+local RANGE = {
+  M1_road     = { make = 2000, drop = 2300, solid = 650 },
+  M1_barriers = { make = 2000, drop = 2300, solid = 650 },
+  M1_ground   = { make = 2000, drop = 2300 },
+  M1_side     = { make = 850, drop = 1100, solid = 650 },
+}
 
 local data, report
 local clock, aligned, checked = 0, false, false
 local run                              -- frame times of the current drive
 local stream = nil
+local arrived                          -- defined with the piece loading below
+local timer                            -- real time between frames: dtReal hides long freezes
 
 local function say(text, seconds) ui_message(text, seconds or 8, 'm1test') end
 
@@ -22,7 +30,8 @@ end
 local function reset()
   data = jsonReadFile(DATA)
   report = { level = 'm1_hawkesbury_test', game = beamng_version or 'unknown', drives = {} }
-  clock, aligned, checked, run, stream = 0, false, false, nil, nil
+  clock, aligned, checked, run, stream, timer = 0, false, false, nil, nil, nil
+  M.last, M.settle = nil, nil
 end
 
 -- The car should face along the road at every spawn point.
@@ -78,7 +87,7 @@ local function finishRun()
     local result = {
       seconds = run.time, averageFps = n / run.time, slowest1PercentFps = k / slow,
       worstFrameMs = run.frames[n] * 1000, topSpeedKmh = run.top * 3.6, streaming = run.streaming,
-      piecesLoaded = run.loaded, worstLoadMs = run.loadMs, collisionRebuilds = run.rebuilds, worstRebuildMs = run.rebuildMs,
+      piecesLoaded = run.loaded, worstLoadMs = run.loadMs, collisionRebuilds = run.rebuilds, worstRebuildMs = run.rebuildMs, framesOver50Ms = run.over50, rescues = run.rescues,
     }
     report.drives[#report.drives + 1] = result
     save()
@@ -94,6 +103,7 @@ local function recordFrame(veh, dt)
   M.last = vec3(pos.x, pos.y, pos.z)
   if jumped or v > 140 then            -- placed or reset, not driven: start the recording again
     run, M.settle = nil, 1
+    if stream then arrived(veh, pos) end
     return
   end
   if M.settle then
@@ -102,7 +112,7 @@ local function recordFrame(veh, dt)
     M.settle = nil
   end
   if v > 8 and not run then
-    run = { frames = {}, time = 0, top = 0, still = 0, loaded = 0, loadMs = 0, rebuilds = 0, rebuildMs = 0, streaming = stream ~= nil }
+    run = { frames = {}, time = 0, top = 0, still = 0, loaded = 0, loadMs = 0, rebuilds = 0, rebuildMs = 0, rescues = 0, over50 = 0, streaming = stream ~= nil }
   end
   if not run then return end
   if v < 1 then
@@ -113,21 +123,45 @@ local function recordFrame(veh, dt)
   run.still = 0
   run.frames[#run.frames + 1] = dt
   run.time = run.time + dt
+  if dt > 0.05 then run.over50 = run.over50 + 1 end
   run.top = math.max(run.top, v)
 end
 
--- Piece loading test: keeps only the pieces near the car and makes the others again as it approaches.
+-- Piece loading: keeps only the pieces near the car and makes the others again as it approaches.
 local function make(p)
   local o = createObject('TSStatic')
   if not o then return end
   o:setField('shapeName', 0, p.shape)
-  o:setField('collisionType', 0, p.coll)
+  o:setField('collisionType', 0, (stream and p.group == 'M1_ground') and 'None' or p.coll)
   o:setField('decalType', 0, 'None')
   o:setPosition(vec3(p.pos[1], p.pos[2], p.pos[3]))
   o.canSave = false
   o:registerObject(p.name)
-  local group = scenetree.findObject(p.group)
+  local group = scenetree.findObject(p.group) or scenetree.findObject('MissionGroup')
   if group then group:addObject(o) end
+end
+
+local function remove(p)
+  local o = scenetree.findObject(p.name)
+  if o then o:delete() end
+end
+
+-- A simple stand-in (M1_low) is shown wherever the full ground piece is not.
+local function add(i)
+  local p = data.pieces[i]
+  make(p)
+  stream.here[i] = true
+  if RANGE[p.group].solid then stream.waiting[i] = true end
+  local low = stream.low[i]
+  if low then remove(low) end
+end
+
+local function drop(i)
+  local p = data.pieces[i]
+  local low = stream.low[i]
+  if low then make(low) end
+  remove(p)
+  stream.here[i], stream.waiting[i] = nil, nil
 end
 
 local function rebuild()
@@ -138,31 +172,81 @@ local function rebuild()
   if run then run.rebuilds = run.rebuilds + 1; run.rebuildMs = math.max(run.rebuildMs, ms) end
 end
 
-local function streamStep(pos)
-  local best, bestD, urgent
+local function away(p, pos) return math.sqrt((p.pos[1] - pos.x) ^ 2 + (p.pos[2] - pos.y) ^ 2) end
+
+-- Everything the car could touch, at once. Used at the start and when the car is placed somewhere else.
+local function loadAround(pos)
   for i, p in ipairs(data.pieces) do
-    local d = math.sqrt((p.pos[1] - pos.x) ^ 2 + (p.pos[2] - pos.y) ^ 2)
-    if stream.here[i] then
-      if d > LOAD_OUT and not stream.gone then
-        local o = scenetree.findObject(p.name)
-        if o then o:delete() end
-        stream.here[i], stream.waiting[i], stream.gone = nil, nil, true
-      elseif stream.waiting[i] and d < SOLID then
-        urgent = true
+    local range = RANGE[p.group]
+    if range and range.solid and not stream.here[i] and away(p, pos) < range.solid then add(i) end
+  end
+  if next(stream.waiting) then rebuild() end
+end
+
+local function streamStep(pos)
+  local best, bestD, urgent, gone
+  for i, p in ipairs(data.pieces) do
+    local range = RANGE[p.group]
+    if range then
+      local d = away(p, pos)
+      if stream.here[i] then
+        if d > range.drop and not gone then
+          drop(i)
+          gone = true                  -- at most one piece removed and one made in a frame
+        elseif stream.waiting[i] and d < range.solid then
+          urgent = true
+        end
+      elseif d < range.make then
+        local rank = range.solid and d - range.solid or d   -- what the car needs soonest comes first
+        if not best or rank < bestD then best, bestD = i, rank end
       end
-    elseif d < LOAD_IN and (not best or d < bestD) then
-      best, bestD = i, d
     end
   end
-  stream.gone = nil                    -- at most one piece removed and one made in a frame
   if best then
     local t = hptimer()
-    make(data.pieces[best])
+    add(best)
     local ms = t:stop()
-    stream.here[best], stream.waiting[best] = true, true
     if run then run.loaded = run.loaded + 1; run.loadMs = math.max(run.loadMs, ms) end
-  elseif urgent then
-    rebuild()
+  end
+  if urgent and (not best or bestD > 0) then rebuild() end
+end
+
+-- The car was reset or moved to a new place: make the road there solid, then put the car back where it arrived.
+function arrived(veh, pos)
+  loadAround(pos)
+  stream.hold = { pos = vec3(pos.x, pos.y, pos.z), dir = veh:getDirectionVector(), wait = 0.5 }
+  stream.falling = 0
+end
+
+local function guard(veh, dt)
+  local pos = veh:getPosition()
+  local hold = stream.hold
+  if hold then
+    hold.wait = hold.wait - dt
+    if hold.wait <= 0 then
+      stream.hold = nil
+      if hold.pos.z - pos.z > 0.7 then spawn.safeTeleport(veh, hold.pos, quatFromDir(hold.dir, vec3(0, 0, 1))) end
+    end
+    return
+  end
+  -- Past the solid strip there is nothing to stand on: bring the car back to the last good place.
+  if castRayStatic(vec3(pos.x, pos.y, pos.z + 1), vec3(0, 0, -1), 300) < 299 then
+    stream.falling = 0
+    stream.goodAge = (stream.goodAge or 9) + dt
+    if stream.goodAge > 1 then
+      stream.goodAge = 0
+      stream.good = stream.nextGood
+      stream.nextGood = { pos = vec3(pos.x, pos.y, pos.z + 0.3), dir = veh:getDirectionVector() }
+    end
+  else
+    stream.falling = (stream.falling or 0) + dt
+    if stream.falling > 1 and stream.good then
+      stream.falling = 0
+      if run then run.rescues = run.rescues + 1 end
+      loadAround(stream.good.pos)
+      spawn.safeTeleport(veh, stream.good.pos, quatFromDir(stream.good.dir, vec3(0, 0, 1)))
+      say('M1 test: the car left the solid ground and was put back')
+    end
   end
 end
 
@@ -171,18 +255,56 @@ function M.streamTest(on)
   finishRun()
   if on == false then
     if stream then
+      local old = stream
+      stream = nil
       for i, p in ipairs(data.pieces) do
-        if not stream.here[i] then make(p) end
+        if p.group == 'M1_side' then
+          if old.here[i] then remove(p) end
+        elseif p.group == 'M1_ground' then
+          if old.here[i] then remove(p) elseif old.low[i] then remove(old.low[i]) end
+          make(p)
+        elseif RANGE[p.group] and not old.here[i] then
+          make(p)
+        end
       end
       be:reloadCollision()
     end
-    stream = nil
-    say('M1 test: piece loading test off')
-  else
-    stream = stream or { here = {}, waiting = {} }
-    for i in ipairs(data.pieces) do stream.here[i] = true end
-    say('M1 test: piece loading test on. Drive at 110 km/h, then stop to save the result')
+    say('M1 test: piece loading off')
+  elseif not stream then
+    local veh = getPlayerVehicle and getPlayerVehicle(0) or be:getPlayerVehicle(0)
+    if not veh then return end
+    local pos = veh:getPosition()
+    local lows = {}
+    stream = { here = {}, waiting = {}, low = {} }
+    for _, p in ipairs(data.pieces) do
+      if p.group == 'M1_low' then lows[p.name:sub(5)] = p end
+    end
+    for i, p in ipairs(data.pieces) do
+      local range = RANGE[p.group]
+      if p.group == 'M1_ground' then   -- made again without collision, or replaced by its stand-in
+        stream.low[i] = lows[p.name:sub(8)]
+        remove(p)
+        if away(p, pos) < range.make then make(p); stream.here[i] = true elseif stream.low[i] then make(stream.low[i]) end
+      elseif p.group == 'M1_side' then
+        if away(p, pos) < range.make then make(p); stream.here[i] = true end
+      elseif range then
+        if away(p, pos) < range.drop then stream.here[i] = true else remove(p) end
+      end
+    end
+    rebuild()
+    say('M1 test: piece loading on. Drive at 110 km/h, then stop to save the result')
   end
+end
+
+-- For checks from the console: how many pieces of each kind are present while loading in pieces.
+function M.streamInfo()
+  local n = {}
+  if stream then
+    for i, p in ipairs(data.pieces) do
+      if stream.here[i] then n[p.group] = (n[p.group] or 0) + 1 end
+    end
+  end
+  return n
 end
 
 function M.onClientStartMission() reset() end
@@ -196,12 +318,17 @@ function M.onUpdate(dtReal)
   if not data then return end
   local veh = getPlayerVehicle and getPlayerVehicle(0) or be:getPlayerVehicle(0)
   if not veh then return end
+  timer = timer or hptimer()
+  local dt = timer:stopAndReset() / 1000
   clock = clock + dtReal
   if not aligned and clock > 1 then aligned = true; align(veh) end
   if not checked and clock > 5 then checked = true; roadCheck() end
   if clock < 7 then return end
-  if stream then streamStep(veh:getPosition()) end
-  recordFrame(veh, dtReal)
+  recordFrame(veh, dt)
+  if stream then
+    streamStep(veh:getPosition())
+    guard(veh, dt)
+  end
 end
 
 return M

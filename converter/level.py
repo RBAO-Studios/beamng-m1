@@ -31,7 +31,7 @@ def ob(cls,name,parent=None,**k):
     d={'name':name,'class':cls,'persistentId':pid(cls+name)}
     if parent:d['__parent']=parent
     d.update(k);return d
-objs=[o for p in('ground','road','barrier') for o in json.load(open(f'build_{p}.json'))['objs']];groups=sorted({o['group'] for o in objs})
+objs=[o for p in('ground','road','barrier') for o in json.load(open(f'build_{p}.json'))['objs']];groups=sorted({o['group'] for o in objs}-{'M1_side','M1_low'})   # the last two are made by mainLevel.lua only
 items('',[ob('SimGroup','MissionGroup',enabled='1')]);items('MissionGroup',[ob('SimGroup',g,'MissionGroup') for g in['PlayerDropPoints','Sky']+groups])
 for g in groups:items('MissionGroup/'+g,[ob('TSStatic',o['name'],g,position=[round(q,3) for q in o['pos']],shapeName=f"{A}/shapes/m1v2/{o['name']}.dae",collisionType=o['coll'],decalType='None',**({} if o['shadow'] else {'castShadows':False})) for o in objs if o['group']==g])
 sp=[];rows=[]

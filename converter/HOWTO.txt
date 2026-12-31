@@ -2,5 +2,6 @@ Rebuild the level (Python 3 with numpy scipy pillow trimesh embreex, and Node):
 1. Save the three.js artifact files to SRC/data (base.js b2.js b3.js roads.js), then: node extract.js SRC /root/work/data
 2. python3 terrain.py ; python3 tex.py /root/work/tex ; bash run.sh ; python3 level.py mod
 3. python3 verify.py mod ; python3 lua_test.py mod   (lua_test needs lupa)
+   python3 check_stream.py mod   (solid ground beside the road while loading in pieces)
 Section and map centre are S0, S1, CX, CY in common.py; the southbound range is SB0, SB1 in terrain.py.
 Paths assume /root/work.

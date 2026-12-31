@@ -2,6 +2,8 @@ import sys,os,uuid,shutil
 from common import *
 from dae import Mesh,write
 from collections import defaultdict
+from scipy.spatial import cKDTree
+STRIP=40.                                               # metres of solid ground each side of the carriageway centres while loading in pieces
 import terrain as TR
 LV='m1_hawkesbury_test';ROOT,PART=sys.argv[1:3];BASE=f'{ROOT}/levels/{LV}';SH=f'{BASE}/art/shapes/m1v2';os.makedirs(SH,exist_ok=True)
 CS=512.;cell=lambda x,y:(int(np.floor(x/CS)),int(np.floor(y/CS)));cen=lambda k:np.array([(k[0]+.5)*CS,(k[1]+.5)*CS,0.])
@@ -11,7 +13,7 @@ objs=[];stats=defaultdict(int)
 def emit(name,group,k,meshes,coll,shadow=True,far=False):
     write(f'{SH}/{name}.dae',meshes);o=cen(k) if not far else k
     hi=meshes[0][1];stats[group+' visible triangles']+=len(hi[1]);
-    stats['solid triangles']+=(len(hi[1]) if coll=='Visible Mesh Final' else sum(len(d[1]) for n,d in meshes if n=='Colmesh-1') if coll!='None' else 0)
+    if group!='M1_side':stats['solid triangles']+=(len(hi[1]) if coll=='Visible Mesh Final' else sum(len(d[1]) for n,d in meshes if n=='Colmesh-1') if coll!='None' else 0)
     objs.append(dict(name=name,group=group,pos=[float(q) for q in o],coll=coll,shadow=shadow))
 def ground_part():
     global P,N,t
@@ -66,6 +68,21 @@ def ground_part():
     for i in np.where(near)[0]:g[cell(*ct[i,:2])].append(i)
     for k,ix in g.items():
         ix=np.array(ix);emit(f'ground_{k[0]}_{k[1]}'.replace('-','m'),'M1_ground',k,[('ground_a2',ground_piece(ix,cen(k),False))],'Visible Mesh Final')
+    # solid strip beside the road, used only while the level loads in pieces: solid ground costs time by its area
+    e=np.zeros(len(t),bool);w=np.where(near&(dr<150))[0];K=cKDTree(TR.road_samples()[:,:2]);Q=np.stack([ct,A,B,C,(A+B)/2,(B+C)/2,(C+A)/2])[:,w,:2];e[w]=(TR.RT.query(Q)[0].min(0)<STRIP)|((dr[w]<80)&(K.query(Q)[0].min(0)<12));g=defaultdict(list)
+    for i in np.where(e)[0]:g[cell(*ct[i,:2])].append(i)
+    ar=np.linalg.norm(np.cross(B-A,C-A),axis=1)/2;stats['strip m2']=int(ar[e].sum())
+    for k,ix in g.items():
+        ix=np.array(ix);o=cen(k);v,tt,_m=ground_piece(ix,o,False);p=v[tt[0]].copy();p[:,2]-=3;p[1:,:2]=p[:1,:2]+[[.1,0],[0,.1]];p[:,2]=p[0,2]   # a hidden scrap of visible mesh, because a shape needs one
+        emit(f'side_{k[0]}_{k[1]}'.replace('-','m'),'M1_side',k,[('side_a2',(p,np.array([[0,1,2]]),np.array(['m1_rock']))),('Colmesh-1',(v,tt,_m))],'Collision Mesh',False)
+    # simple stand-in for each ground piece that is not loaded
+    q=32.;cc=np.stack(np.meshgrid(np.arange(-2048+q/2,2048,q),np.arange(-6144+q/2,6144,q)),-1).reshape(-1,2);d,_=TR.RT.query(cc);cc=cc[d<900];g=defaultdict(list);have={cell(*ct[i,:2]) for i in np.where(near)[0]}
+    for c in cc:g[cell(*c)].append(c)
+    for k,cs in g.items():
+        if k not in have:continue
+        cs=np.array(cs);c4=np.stack([cs+np.array(s)*q/2 for s in((-1,-1),(1,-1),(1,1),(-1,1))],1);xy=c4.reshape(-1,2);z=ground(xy[:,0],xy[:,1])-2;h=lambda dx,dy:ground(xy[:,0]+dx,xy[:,1]+dy)
+        n=np.c_[(h(-16,0)-h(16,0))/32,(h(0,-16)-h(0,16))/32,np.ones(len(xy))];n/=np.linalg.norm(n,axis=1)[:,None];j=min(2,max(0,int((cen(k)[1]+6144)//4096)));x0,y0,sz=GT['near'][j];i=np.arange(len(cs))[:,None]*4
+        m=Mesh();m.add(np.c_[xy,z,n,(xy-[x0,y0])/sz],np.concatenate([i+[0,1,2],i+[0,2,3]]),f'm1_ground_{j}');emit(f'low_{k[0]}_{k[1]}'.replace('-','m'),'M1_low',k,[('low_a2',m.done(cen(k)))],'None',False)
     g=defaultdict(list)
     for i in np.where(~near)[0]:g[tuple(np.floor(ct[i,:2]/4096).astype(int))].append(i)
     for k,ix in g.items():
