@@ -24,7 +24,9 @@ def build(sel,step,size,pre,wide):
         i=w[a+rng.integers(b-a)];h=float(np.clip(hh[w[a:b]].mean()*1.12,7,27));p=P[i];t=tan[near[i]];ang=np.arctan2(t[1],t[0])+rng.uniform(-.25,.25);k=tuple(np.floor(p[:2]/size).astype(int).tolist());m=out.setdefault(k,Mesh());v=rng.integers(8);L=wide*rng.uniform(.88,1.12)/2
         for q in(np.pi/4,-np.pi/4):
             d=np.array([np.cos(ang+q),np.sin(ang+q)])*L;u0,v0=(v%4)/4,1-(v//4)/2-.5;u=(u0+.003,u0+.247) if rng.random()<.5 else (u0+.247,u0+.003);e=1.5;f=.004+0*e
-            m.quad([[p[0]-d[0],p[1]-d[1],p[2]-e],[p[0]+d[0],p[1]+d[1],p[2]-e],[p[0]+d[0],p[1]+d[1],p[2]+h],[p[0]-d[0],p[1]-d[1],p[2]+h]],'m1_treecards',[(u[0],v0+f),(u[1],v0+f),(u[1],v0+.498),(u[0],v0+.498)],(0,0,1.));quads+=1;v=(v+3)%8
+            for s_ in(1,-1):               # one for each side, both lit from above like the ground
+              u=u[::s_];d=d*s_
+              m.quad([[p[0]-d[0],p[1]-d[1],p[2]-e],[p[0]+d[0],p[1]+d[1],p[2]-e],[p[0]+d[0],p[1]+d[1],p[2]+h],[p[0]-d[0],p[1]-d[1],p[2]+h]],'m1_treecards',[(u[0],v0+f),(u[1],v0+f),(u[1],v0+.498),(u[0],v0+.498)],(0,0,1.));quads+=1;v=(v+3)%8
     for k,m in out.items():
         o=np.array([(k[0]+.5)*size,(k[1]+.5)*size,0]);n=f'{pre}_{k[0]}_{k[1]}'.replace('-','m');write(f'{SH}/{n}.dae',[('trees_a2',m.done(o))]);rows.append(dict(name=n,kind='strip' if pre=='strip' else 'trees',pos=o.tolist(),r=size/2))
 build(keep&T&(dm>=NEARW-15)&(dm<430),24.,512.,'fartrees',29.);build(keep&T&(dm>=430),38.,1024.,'farthertrees',46.);build(keep&T&(dm<NEARW-15),15.,256.,'strip',18.)
