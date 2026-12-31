@@ -5,3 +5,4 @@
 {"name":"M1_ground","class":"SimGroup","persistentId":"b31c302d-17ed-5b77-bb4b-abeae1acfb67","__parent":"MissionGroup"}
 {"name":"M1_road","class":"SimGroup","persistentId":"30a81cb9-dbb9-5912-9c82-76321e1f40c5","__parent":"MissionGroup"}
 {"name":"M1_signs","class":"SimGroup","persistentId":"d9baddd6-4b47-5e02-ac50-0e1ba0863611","__parent":"MissionGroup"}
+{"name":"theForest","class":"Forest","persistentId":"0f828f3e-83b2-5808-87dd-76b176a22faf","__parent":"MissionGroup","position":[0,0,0]}

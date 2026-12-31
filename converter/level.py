@@ -50,8 +50,21 @@ items('MissionGroup/Sky',[ob('LevelInfo','theLevelInfo','Sky',canvasClearColor=[
  ob('ScatterSky','sunsky','Sky',position=[0,0,100],ambientScale=[1,.894,.78,1],ambientScaleGradientFile='art/sky_gradients/default/gradient_ambient.png',azimuth=57.3,colorize=[.22,.349,.608,1],colorizeGradientFile='art/sky_gradients/default/gradient_colorize.png',elevation=144,enableFogFallBack=False,flareScale=5,flareType='BNG_Sunflare_3',fogScale=[.396,.667,1,1],fogScaleGradientFile='art/sky_gradients/default/gradient_fog.png',mieScattering=.00043,moonMat='Moon_Mat',moonScale=.3,nightColor=[1,.894,.78,1],nightCubemap='nightCubemap',nightFogColor=[.396,.667,1,1],nightFogGradientFile='art/sky_gradients/default/gradient_fog.png',nightGradientFile='art/sky_gradients/default/gradient_ambient.png',occlusionScale=.025,skyBrightness=40,sunScale=[.996,.812,.706,1],sunScaleGradientFile='art/sky_gradients/default/gradient_sunscale.png',useNightCubemap=True),
  ob('TimeOfDay','tod','Sky',position=[0,0,100],axisTilt=10,play=False,dayLength=1800,startTime=.08,time=.08)])
 km=(S1-S0)/1000
-json.dump(dict(title='M1 Hawkesbury River test (10 km)',description=f'Test section of the M1 Pacific Motorway at true 1:1 scale: {km:.0f} km each way from Cowan across the Hawkesbury River towards Mount White. Roads (c) OpenStreetMap contributors (ODbL). Elevation: Geoscience Australia 5 m LiDAR (CC BY 4.0), gaps filled from NSW Spatial Services. Ground colour: contains modified Copernicus Sentinel data 2026.',previews=['preview.jpg'],size=[16240,16240],biome='Sandstone bushland and river',roads='Six-lane motorway',suitablefor='Highway driving',features='Hawkesbury River bridge, sandstone cuttings',country='Australia',region='New South Wales',authors='RBAO Studio Development',defaultSpawnPointName='spawn_default',supportsTraffic=False,supportsTimeOfDay=True,
+json.dump(dict(title='M1 Hawkesbury River test (10 km)',description=f'Test section of the M1 Pacific Motorway at true 1:1 scale: {km:.0f} km each way from Cowan across the Hawkesbury River towards Mount White. Roads (c) OpenStreetMap contributors (ODbL). Elevation: Geoscience Australia 5 m LiDAR (CC BY 4.0), gaps filled from NSW Spatial Services. Tree positions: canopy height map by Meta and World Resources Institute (CC BY 4.0), source imagery (c) 2016 Vantor. Ground colour: contains modified Copernicus Sentinel data 2026.',previews=['preview.jpg'],size=[16240,16240],biome='Sandstone bushland and river',roads='Six-lane motorway',suitablefor='Highway driving',features='Hawkesbury River bridge, sandstone cuttings',country='Australia',region='New South Wales',authors='RBAO Studio Development',defaultSpawnPointName='spawn_default',supportsTraffic=False,supportsTimeOfDay=True,
  spawnPoints=[dict(objectname=s['name'],translationId=s['title'],description=s['desc'],preview='preview.jpg') for s in sp]),open(f'{B}/info.json','w'),indent=2,ensure_ascii=False)
+# trees and bushes: BeamNG's own plants, only pointed at, with copies of their material definitions
+if os.path.exists('trees.json'):
+    from trees import KIND,SOLID
+    TI_=json.load(open('trees.json'));os.makedirs(f'{B}/art/forest',exist_ok=True);shutil.rmtree(f'{B}/forest',ignore_errors=True);os.makedirs(f'{B}/forest');rowsF={};D_={}
+    for k,x,y,z,yaw,s,d,bush in TI_:
+        n=f"m1_{k}{'_solid' if d<SOLID and not bush else ''}";c_,s_=float(np.cos(yaw)),float(np.sin(yaw))
+        rowsF.setdefault(n,[]).append(json.dumps(dict(ctxid=0,pos=[x,y,z],rotationMatrix=[round(c_,5),round(s_,5),0,round(-s_,5),round(c_,5),0,0,0,1],scale=s,type=n),separators=(',',':')))
+        if n not in D_:
+            D_[n]={'name':n,'internalName':n,'class':'TSForestItemData','persistentId':pid('forest'+n),'shapeFile':KIND[k][0],'collidable':'_solid' in n,'branchAmp':.01 if bush else .15,'detailAmp':.3 if bush else .15,'detailFreq':4 if bush else 1,'mass':1 if bush else 10,'trunkBendScale':.02 if bush else .005,'windScale':.5}
+    for n,r in rowsF.items():open(f'{B}/forest/{n}.forest4.json','w',newline='\n').write('\n'.join(r)+'\n')
+    json.dump(D_,open(f'{B}/art/forest/managedItemData.json','w'),indent=1);shutil.copy('plants.materials.json',f'{B}/art/plants.materials.json')
+    with open(f'{B}/main/MissionGroup/items.level.json','a',newline='\n') as f_:f_.write(json.dumps(ob('Forest','theForest','MissionGroup',position=[0,0,0]),separators=(',',':'))+'\n')
+    print('forest',{k:len(v) for k,v in rowsF.items()})
 ck=[]
 for ci,a,b in((0,S0+10,S1-10),(1,SB0+10,SB1-10)):
     c=chains[ci]

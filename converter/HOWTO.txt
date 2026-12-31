@@ -8,3 +8,4 @@ Section and map centre are S0, S1, CX, CY in common.py; the southbound range is 
 Paths assume /root/work.
 sign_tex.py draws the sign faces with the model's own js/signs.js and data/fonts.js, using Playwright (set PW to its folder).
 The v6 signs come from the model as it was on 2026-12-31 21:50 Sydney time; the road is still from the earlier copy used for v1.
+Trees: python3 trees.py chm (needs rasterio) lines the canopy map up with the road; python3 trees.py place writes trees.json; python3 plants.py; then level.py. Run place again after any change to the road or signs. BANDS in trees.py sets how thick the bush is.

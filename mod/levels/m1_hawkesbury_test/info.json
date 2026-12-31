@@ -1,6 +1,6 @@
 {
   "title": "M1 Hawkesbury River test (10 km)",
-  "description": "Test section of the M1 Pacific Motorway at true 1:1 scale: 10 km each way from Cowan across the Hawkesbury River towards Mount White. Roads (c) OpenStreetMap contributors (ODbL). Elevation: Geoscience Australia 5 m LiDAR (CC BY 4.0), gaps filled from NSW Spatial Services. Ground colour: contains modified Copernicus Sentinel data 2026.",
+  "description": "Test section of the M1 Pacific Motorway at true 1:1 scale: 10 km each way from Cowan across the Hawkesbury River towards Mount White. Roads (c) OpenStreetMap contributors (ODbL). Elevation: Geoscience Australia 5 m LiDAR (CC BY 4.0), gaps filled from NSW Spatial Services. Tree positions: canopy height map by Meta and World Resources Institute (CC BY 4.0), source imagery (c) 2016 Vantor. Ground colour: contains modified Copernicus Sentinel data 2026.",
   "previews": [
     "preview.jpg"
   ],
