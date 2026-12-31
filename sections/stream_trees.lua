@@ -1,6 +1,5 @@
--- The forest part of the unbroken road: plants come and go in squares, read from small binary files.
+-- The forest part of the unbroken road: plants come and go in squares, read from small text files.
 local T = {}
-local ffi = require('ffi')
 local DIR, KEEP = '/levels/m1_unbroken/trees/', {}
 local index, forest, data, kinds
 local PER = 120                         -- plants a frame
@@ -18,17 +17,19 @@ local function open(set, k)
   local text = readFile(DIR .. c.f)
   local dx = index.sections[c.s].c[1] - index.sections[set.frame].c[1]
   local dy = index.sections[c.s].c[2] - index.sections[set.frame].c[2]
-  set.trees[k] = { raw = text, p = text and ffi.cast('const float*', text), n = text and math.floor(#text / 24) or 0, done = 0, items = {}, dx = dx, dy = dy, on = true }
+  local p, n = {}, 0
+  for v in (text or ''):gmatch('[^ ]+') do n = n + 1; p[n] = tonumber(v) end   -- six numbers a plant: kind, x, y, z in cm, turn and size in thousandths
+  set.trees[k] = { p = p, n = math.floor(n / 6), done = 0, items = {}, dx = dx, dy = dy, on = true }
 end
 
 local function plant(c, j)
-  local p = c.p + j * 6
-  local kind = kinds[p[0]]
+  local p, i = c.p, j * 6
+  local kind = kinds[p[i + 1]]
   if not kind then return end
-  local h = p[4] / 2
+  local h = p[i + 5] / 2000
   local m = QuatF(0, 0, math.sin(h), math.cos(h)):getMatrix()
-  m:setPosition(vec3(p[1] + c.dx, p[2] + c.dy, p[3]))
-  local it = data:createNewItem(kind, m, p[5])
+  m:setPosition(vec3(p[i + 2] / 100 + c.dx, p[i + 3] / 100 + c.dy, p[i + 4] / 100))
+  local it = data:createNewItem(kind, m, p[i + 6] / 1000)
   data:addItem(it)
   c.items[#c.items + 1] = it
 end

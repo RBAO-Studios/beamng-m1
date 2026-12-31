@@ -43,6 +43,8 @@ end
 
 local function recordFrame(veh, dt)
   local v = veh:getVelocity():length()
+  if m1_stream and m1_stream.quiet and run then v = M.speed or 30 end
+  M.speed = v
   local pos = veh:getPosition()
   local moved = m1_stream and m1_stream.shifts ~= M.shifts      -- the car was moved to the next map centre: still the same drive
   if moved then M.shifts = m1_stream.shifts end
@@ -108,6 +110,7 @@ function M.onClientStartMission()
   extensions.load('m1_streamTrees', 'm1_stream', 'm1_map')
   m1_stream.trees = m1_streamTrees
   m1_streamTrees.start(data)
+  m1_stream.error = nil
   m1_stream.start(data)
   if m1_map then
     m1_map.onOtherSection = function(target)
@@ -133,14 +136,14 @@ local tick = 0
 function M.onUpdate(dtReal)
   if not data then return end
   local veh = getPlayerVehicle(0)
-  if not veh then return end
+  if not veh or m1_stream.error or not m1_stream.info().frame then return end
   timer = timer or hptimer()
   local dt = timer:stopAndReset() / 1000
   clock = clock + dtReal
   if clock < 5 then return end
   recordFrame(veh, dt)
   tick = tick + dtReal
-  if tick > 0.5 then tick = 0; under(veh) end
+  if tick > 0.5 and not m1_stream.quiet then tick = 0; under(veh) end
 end
 
 return M

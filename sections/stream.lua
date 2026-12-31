@@ -141,13 +141,20 @@ local function shift(veh, to)
   M.last = nil
   if m1_map then m1_map.setSection(index.sections[to].number) end
   M.shifts = (M.shifts or 0) + 1
+  M.quiet = 3                          -- the game reports a wild speed for a frame after the move
 end
 
--- Moves every car by the same distance, with speed, wheels, gears and damage as they are, and the camera with it.
+-- Moves every car by the same distance, with speed, wheels, gears and damage as they are, and the outside camera with it.
+-- (setPositionNoPhysicsReset would stop the car.)
+local CAMERA = { 'camLastTargetPos', 'camLastTargetPos2', 'camLastPos', 'camLastPos2', 'camLastPosPerp', 'preResetPos' }
 function M.moveCar(veh, dx, dy)
+  local o = vec3(dx, dy, 0)
   for _, v in ipairs(getAllVehicles()) do
     local p = v:getPosition()
-    v:setPositionNoPhysicsReset(vec3(p.x + dx, p.y + dy, p.z))
+    v:setClusterPosRelRot(v:getRefNodeId(), p.x + dx, p.y + dy, p.z, 0, 0, 0, 1)
+    local c = core_camera.getCameraDataById(v:getID())
+    c = c and c.orbit
+    if c then for _, k in ipairs(CAMERA) do if c[k] then c[k]:setAdd(o) end end end
   end
 end
 
@@ -167,11 +174,11 @@ end
 
 function M.start(i)
   index = i
-  sets, frame, clock, timer, M.stats, M.shifts, M.last, M.hold = {}, nil, 0, nil, {}, 0, nil, nil
+  sets, frame, clock, timer, M.stats, M.shifts, M.last, M.hold, M.quiet = {}, nil, 0, nil, {}, 0, nil, nil, nil
 end
 
 function M.stop()
-  if sets and index then for _, s in pairs(sets) do clear(s) end end
+  if sets and index then pcall(function() for _, s in pairs(sets) do clear(s) end end) end
   index, sets, frame = nil, nil, nil
 end
 
@@ -181,7 +188,7 @@ function M.info()
   return r
 end
 
-function M.onUpdate(dtReal)
+local function update(dtReal)
   if not index then return end
   local veh = getPlayerVehicle(0)
   if not veh then return end
@@ -204,6 +211,7 @@ function M.onUpdate(dtReal)
     end
     return
   end
+  if M.quiet then M.quiet = M.quiet > 1 and M.quiet - 1 or nil; return end
   local v = veh:getVelocity():length()
   if M.last and pos:distance(M.last) > 60 + v * dtReal * 3 then   -- put somewhere else in this frame
     M.last = nil
@@ -241,6 +249,18 @@ function M.onUpdate(dtReal)
       if solidify(set, pos.x + dx, pos.y + dy) then need = true end
     end
     if need then rebuild() end
+  end
+end
+
+-- An error stops the streaming with a message; it must not come back every frame and hold the game.
+function M.onUpdate(dtReal)
+  if not index then return end
+  local ok, err = xpcall(update, debug and debug.traceback or tostring, dtReal)
+  if not ok then
+    M.error = tostring(err)
+    log('E', 'm1_stream', M.error)
+    if ui_message then ui_message('M1 unbroken has stopped loading the road because of an error. Go to the menu and choose another level.', 30, 'm1stream') end
+    index = nil
   end
 end
 

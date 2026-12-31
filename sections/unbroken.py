@@ -35,9 +35,9 @@ for n,j in enumerate(SEC,1):
     from_=len(idx['cells'])+1;key=np.char.add(np.char.add('m1_',z['n']),np.where((z['d']<15)&(z['bush']==0),'_solid',''))[keep]
     for k in np.unique(key):
         if k not in idx['plants']:idx['plants'].append(str(k))
-    pi=np.array([idx['plants'].index(k)+1 for k in key]);P=P[keep];A=np.c_[pi,P,z['yaw'][keep],z['s'][keep]].astype('<f4');ce=np.floor(P[:,:2]/250).astype(int);u,inv=np.unique(ce,axis=0,return_inverse=True);os.makedirs(f'{B}/trees/{j}',exist_ok=True)
+    pi=np.array([idx['plants'].index(k)+1 for k in key]);P=P[keep];A=np.rint(np.c_[pi,P*100,z['yaw'][keep]*1000,z['s'][keep]*1000]).astype(int);ce=np.floor(P[:,:2]/250).astype(int);u,inv=np.unique(ce,axis=0,return_inverse=True);os.makedirs(f'{B}/trees/{j}',exist_ok=True)
     o=np.argsort(inv.ravel(),kind='stable');cut=np.r_[0,np.cumsum(np.bincount(inv.ravel()))]
-    for i,(a,b) in enumerate(u.tolist()):A[o[cut[i]:cut[i+1]]].tofile(f'{B}/trees/{j}/{i}.bin');idx['cells'].append(dict(f=f'{j}/{i}.bin',s=n,x=a*250+125,y=b*250+125))
+    for i,(a,b) in enumerate(u.tolist()):open(f'{B}/trees/{j}/{i}.txt','w').write(' '.join(map(str,A[o[cut[i]:cut[i+1]]].ravel().tolist())));idx['cells'].append(dict(f=f'{j}/{i}.txt',s=n,x=a*250+125,y=b*250+125))
     sec['cells']=[from_,len(idx['cells'])];idx['sections'].append(sec)
 S=np.array([q['pos'][:2] for q in idx['spawns']]);D=np.hypot(*(S[:,None]-S[None]).transpose(2,0,1));D[np.diag_indices(len(S))]=1e9;print('start points',len(S),'closest pair',D.min().round())
 idx['paths']={k:sum(v if k=='nb' else v[::-1],[]) for k,v in paths.items()}

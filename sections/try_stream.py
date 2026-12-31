@@ -23,20 +23,27 @@ scenetree={findObjectById=function(i) return objs[i] end}
 be={reloadCollision=function() reloads=reloads+1 end}
 function hptimer() return {stop=function() return 0 end} end
 CAR=vec3(0,0,0);VEL=vec3(0,30,0)
-veh={getPosition=function() return CAR end,getVelocity=function() return VEL end,getDirectionVector=function() return VEL end,setPositionNoPhysicsReset=function(s,p) CAR=p end}
+veh={getPosition=function() return CAR end,getVelocity=function() return VEL end,getDirectionVector=function() return VEL end,setClusterPosRelRot=function(s,n,x,y,z) CAR=vec3(x,y,z) end,getRefNodeId=function() return 0 end,getID=function() return 1 end}
+core_camera={getCameraDataById=function() end}
 function getPlayerVehicle() return veh end function getAllVehicles() return {veh} end
 function quatFromDir() end
 spawn={safeTeleport=function(v,p) CAR=vec3(p.x,p.y,p.z) end}
 S=(loadstring or load)(SRC)()
-'''.replace('SRC','[==['+open('stream.lua').read()+']==]'))
+items=0
+local D={createNewItem=function(s,k,m,z) assert(k and z>0.1 and z<5,z);return m end,addItem=function() items=items+1 end,removeItem=function() items=items-1 end}
+scenetree.findObject=function(n) return n=='theForest' and {getData=function() return D end} or {name=n} end
+function QuatF() return {getMatrix=function() return {setPosition=function(s,p) s.p=p end} end} end
+function log(a,b,c) error(c) end
+T=(loadstring or load)(TRE)()
+'''.replace('TRE','[==['+open('stream_trees.lua').read()+']==]').replace('SRC','[==['+open('stream.lua').read()+']==]'))
 S=g.S;I=json.load(open(D+'index.json'))
 near=[s for s in I['spawns'] if s['s']==1][-1]
-g.CAR=g.vec3(*near['pos']);S.start(g.INDEX);S.onUpdate(.03)
+g.CAR=g.vec3(*near['pos']);g.readFile=lambda p:open('out_u'+p).read();g.T.start(g.INDEX);S.trees=g.T;S.start(g.INDEX);S.onUpdate(.03)
 P=I['paths']['nb'];C=[s['c'] for s in I['sections']]
 import numpy as np
 A=np.array(P);sm=I['seams'][0];q=((A[:,:2]-sm['p'])@np.array(sm['d']));k=int(np.argmin(np.hypot(*(A[:,:2]-sm['p']).T)));print('line at path point',k,'of',len(P))
 def report(t):
-    f=S.info().frame;print(t,'frame',f,'live',g.live,'reloads',g.reloads,{a:dict(b) for a,b in S.info().items() if str(a).startswith('set')})
+    f=S.info().frame;print(t,'frame',f,'live',g.live,'plants',g['items'],'reloads',g.reloads,{a:dict(b) for a,b in S.info().items() if str(a).startswith('set')})
 def go(seq):
     for n,i in enumerate(seq):
         for u in range(8):                     # 20 m in 8 frames
@@ -50,4 +57,4 @@ S.place(1,g.vec3(P[a][0]-C[0][0],P[a][1]-C[0][1],P[a][2]),g.vec3(0,1,0));report(
 for _ in range(40):S.onUpdate(.03)
 go(list(range(a,k+450)));report('north end')
 go(list(range(k+449,k-450,-1)));report('south end')
-S.stop();print('left over',g.live)
+S.stop();print('left over',g.live,g['items'])
