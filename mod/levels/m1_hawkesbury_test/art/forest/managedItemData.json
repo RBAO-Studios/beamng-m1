@@ -55,12 +55,12 @@
   "trunkBendScale": 0.005,
   "windScale": 0.5
  },
- "m1_tall_solid": {
-  "name": "m1_tall_solid",
-  "internalName": "m1_tall_solid",
+ "m1_group_solid": {
+  "name": "m1_group_solid",
+  "internalName": "m1_group_solid",
   "class": "TSForestItemData",
-  "persistentId": "7bd170ed-0a72-5815-84d1-ab4fcd929ea2",
-  "shapeFile": "levels/west_coast_usa/art/shapes/trees/trees_eucalyptus/eucalyptus_tall.dae",
+  "persistentId": "1ac84fbe-9b07-53ef-86a4-8969390b89f6",
+  "shapeFile": "levels/west_coast_usa/art/shapes/trees/trees_eucalyptus/eucalyptus_group.dae",
   "collidable": true,
   "branchAmp": 0.15,
   "detailAmp": 0.15,
@@ -69,12 +69,12 @@
   "trunkBendScale": 0.005,
   "windScale": 0.5
  },
- "m1_group_solid": {
-  "name": "m1_group_solid",
-  "internalName": "m1_group_solid",
+ "m1_tall_solid": {
+  "name": "m1_tall_solid",
+  "internalName": "m1_tall_solid",
   "class": "TSForestItemData",
-  "persistentId": "1ac84fbe-9b07-53ef-86a4-8969390b89f6",
-  "shapeFile": "levels/west_coast_usa/art/shapes/trees/trees_eucalyptus/eucalyptus_group.dae",
+  "persistentId": "7bd170ed-0a72-5815-84d1-ab4fcd929ea2",
+  "shapeFile": "levels/west_coast_usa/art/shapes/trees/trees_eucalyptus/eucalyptus_tall.dae",
   "collidable": true,
   "branchAmp": 0.15,
   "detailAmp": 0.15,

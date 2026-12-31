@@ -267,7 +267,7 @@ def sign_part():
             while lat>w/2-.5 and max(g1(*(p+n*lat)),g1(*(p+n*(lat+w*.45))))>H+tall-.2:lat-=.25
             deep=H-g1(*(p+n*lat))>3
             if deep:lat=w/2+.1                       # over a drop: the post is fixed to the edge of the bridge
-            c=p+n*lat;gm=max(g1(*(c+n*w*q)) for q in(-.5,-.25,0,.25,.5));bot=min(max(H+(1.7 if big else .75 if s['k'].startswith('chev') else 1.6),gm+.4),H+4.2)
+            c=p+n*lat;gm=max(g1(*(c+n*w*q)) for q in((-.7,-.5,0,.5,.7) if s['k']=='wrongway' else(-.5,-.25,0,.25,.5)));bot=min(max(H+(1.7 if big else .75 if s['k'].startswith('chev') else 1.6),gm+.4),H+4.2)
             if lat<w/2:bot=max(bot,H+2.4)
             d=t if s['r'] else -t;m=1 if w<1.3 else 2 if w<3.6 else 3;r=.085 if big else .035
             for i in range(m):

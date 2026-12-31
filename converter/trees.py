@@ -30,7 +30,7 @@ KIND=dict(tall=(WC+'trees_eucalyptus/eucalyptus_tall.dae',22.5),double=(WC+'tree
 # spacing in metres by distance from the edge of the motorway: trees, bushes
 BANDS=[(0,60,9.5,8.),(60,180,12.,14.),(180,420,17.,0),(420,880,23.,0)]
 CLEAR,CLEAR_BUSH=9.,4.5                          # metres kept free beside the seal
-SOLID=30.                                       # trees nearer than this can be hit; more would slow the game's collision rebuild
+SOLID=15.                                       # trees nearer than this can be hit; more would slow the game's collision rebuild
 def place():
     z=np.load('chm.npz');a=z['a'];up=(maximum_filter(a,3),z['q']);rng=np.random.default_rng(1);RS=TR.road_samples();K=cKDTree(RS[:,:2]);main=TR.RT
     T=np.load('terrain.npz');D=Delaunay(T['P'][:,:2]);Z=T['P'][:,2]
@@ -46,7 +46,7 @@ def place():
             for i in range(len(p)):
                 if bush:n=('scraggly','fluffy','shrub')[int(u[i]*3)];w=(1.2+2.2*rng.random()) if h[i]>=4 else max(1.,h[i]);s=np.clip(w/KIND[n][1],.55,1.25)
                 else:
-                    H=h[i]*(.88+.24*rng.random());n='group' if dm[i]>180 else ('double' if H<14 or u[i]<.35 else 'tall' if u[i]<.8 else 'group');s=np.clip(H/KIND[n][1],.45,1.3)
+                    H=h[i]*(.88+.24*rng.random());n='group' if dm[i]>180 else ('double' if H<14 or u[i]<.35 else 'tall' if u[i]<.5 else 'group');s=np.clip(H/KIND[n][1],.45,1.3)
                 items.append((n,p[i,0],p[i,1],z[i]-.12-.15*(not bush),rng.uniform(0,2*np.pi),s,min(d[i],999.),bush,dm[i]))
     # nothing between a driver and a sign
     q=np.array([[i[1],i[2]] for i in items]);rad=np.array([(2.6 if i[7] else 8.5)*i[5] for i in items]);hide=np.zeros(len(q),bool)
