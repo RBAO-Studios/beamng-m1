@@ -97,12 +97,12 @@
   "trunkBendScale": 0.02,
   "windScale": 0.5
  },
- "m1_shrub": {
-  "name": "m1_shrub",
-  "internalName": "m1_shrub",
+ "m1_scraggly": {
+  "name": "m1_scraggly",
+  "internalName": "m1_scraggly",
   "class": "TSForestItemData",
-  "persistentId": "c859a9d9-4dc4-5f5c-a7d1-4cb30dc5236e",
-  "shapeFile": "levels/west_coast_usa/art/shapes/trees/trees_shrub/shrub_e.dae",
+  "persistentId": "1af619a0-3c66-5893-860e-5d4a53fa5980",
+  "shapeFile": "levels/italy/art/shapes/trees/trees_italy/scraggly_bush.dae",
   "collidable": false,
   "branchAmp": 0.01,
   "detailAmp": 0.3,
@@ -111,12 +111,12 @@
   "trunkBendScale": 0.02,
   "windScale": 0.5
  },
- "m1_scraggly": {
-  "name": "m1_scraggly",
-  "internalName": "m1_scraggly",
+ "m1_shrub": {
+  "name": "m1_shrub",
+  "internalName": "m1_shrub",
   "class": "TSForestItemData",
-  "persistentId": "1af619a0-3c66-5893-860e-5d4a53fa5980",
-  "shapeFile": "levels/italy/art/shapes/trees/trees_italy/scraggly_bush.dae",
+  "persistentId": "c859a9d9-4dc4-5f5c-a7d1-4cb30dc5236e",
+  "shapeFile": "levels/west_coast_usa/art/shapes/trees/trees_shrub/shrub_e.dae",
   "collidable": false,
   "branchAmp": 0.01,
   "detailAmp": 0.3,

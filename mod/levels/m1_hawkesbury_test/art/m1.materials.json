@@ -737,6 +737,26 @@
     "groundType": "METAL",
     "materialTag0": "m1"
   },
+  "m1_sign_chevr": {
+    "name": "m1_sign_chevr",
+    "mapTo": "m1_sign_chevr",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "620b1c97-a8f9-591b-ac53-98c92d46e35f",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_chevr_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
   "m1_sign_plate_pacifichighway": {
     "name": "m1_sign_plate_pacifichighway",
     "mapTo": "m1_sign_plate_pacifichighway",
