@@ -1,0 +1,6 @@
+{"name":"PlayerDropPoints","class":"SimGroup","persistentId":"11b30799-e8ee-5568-8acf-cc15994dec0a","__parent":"MissionGroup"}
+{"name":"Sky","class":"SimGroup","persistentId":"2c4fcc09-fbde-5656-9b1c-a775ff5a8260","__parent":"MissionGroup"}
+{"name":"M1_barriers","class":"SimGroup","persistentId":"ed6ec2cc-3b67-5d7f-bae7-55dfbbe70c57","__parent":"MissionGroup"}
+{"name":"M1_far","class":"SimGroup","persistentId":"0997db69-b14c-52ac-9031-2dd87a2624dc","__parent":"MissionGroup"}
+{"name":"M1_ground","class":"SimGroup","persistentId":"b31c302d-17ed-5b77-bb4b-abeae1acfb67","__parent":"MissionGroup"}
+{"name":"M1_road","class":"SimGroup","persistentId":"30a81cb9-dbb9-5912-9c82-76321e1f40c5","__parent":"MissionGroup"}

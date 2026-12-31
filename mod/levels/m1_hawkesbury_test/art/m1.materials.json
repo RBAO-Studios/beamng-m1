@@ -1,0 +1,300 @@
+{
+  "m1_asphalt": {
+    "name": "m1_asphalt",
+    "mapTo": "m1_asphalt",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "eb8282ed-8331-573a-8572-6a0701058537",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 1,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_asphalt_b.color.png",
+        "normalMap": "/levels/m1_hawkesbury_test/art/textures/m1_asphalt_nm.normal.png",
+        "roughnessMap": "/levels/m1_hawkesbury_test/art/textures/m1_asphalt_r.data.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "ASPHALT",
+    "materialTag0": "m1"
+  },
+  "m1_line": {
+    "name": "m1_line",
+    "mapTo": "m1_line",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "09998707-2a2f-5052-88e6-378d83edee53",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.6,
+        "baseColorFactor": [
+          0.72,
+          0.72,
+          0.69,
+          1
+        ]
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "ASPHALT",
+    "materialTag0": "m1"
+  },
+  "m1_verge": {
+    "name": "m1_verge",
+    "mapTo": "m1_verge",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "13be2a3e-65f0-5c04-8305-c2c07a1bbd90",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.9,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_verge_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "GRAVEL",
+    "materialTag0": "m1"
+  },
+  "m1_concrete": {
+    "name": "m1_concrete",
+    "mapTo": "m1_concrete",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "6bb34f20-2029-5431-bba8-00d772777b11",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.9,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_concrete_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "CONCRETE",
+    "materialTag0": "m1"
+  },
+  "m1_rock": {
+    "name": "m1_rock",
+    "mapTo": "m1_rock",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "0c2a5383-8840-5d9d-9c08-43904861c6a5",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.9,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_rock_b.color.png",
+        "normalMap": "/levels/m1_hawkesbury_test/art/textures/m1_rock_nm.normal.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "ROCK",
+    "materialTag0": "m1"
+  },
+  "m1_steel": {
+    "name": "m1_steel",
+    "mapTo": "m1_steel",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "9caeaecf-b0c7-5a2f-a8b9-1cb0823653f9",
+    "Stages": [
+      {
+        "metallicFactor": 0.35,
+        "roughnessFactor": 0.55,
+        "baseColorFactor": [
+          0.62,
+          0.64,
+          0.63,
+          1
+        ]
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "doubleSided": true,
+    "materialTag0": "m1"
+  },
+  "m1_post": {
+    "name": "m1_post",
+    "mapTo": "m1_post",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "e82ff0e3-f237-562b-9b57-85c73be74a1d",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.6,
+        "baseColorFactor": [
+          0.88,
+          0.88,
+          0.86,
+          1
+        ]
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "ASPHALT",
+    "materialTag0": "m1"
+  },
+  "m1_red": {
+    "name": "m1_red",
+    "mapTo": "m1_red",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "4ba7be60-1272-554d-856d-af28a3a057c4",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.4,
+        "baseColorFactor": [
+          0.6,
+          0.03,
+          0.02,
+          1
+        ]
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "ASPHALT",
+    "materialTag0": "m1"
+  },
+  "m1_water": {
+    "name": "m1_water",
+    "mapTo": "m1_water",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "f47821f4-8c52-5a98-ace8-4a542be375b4",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.12,
+        "baseColorFactor": [
+          0.045,
+          0.085,
+          0.08,
+          1
+        ]
+      },
+      {},
+      {},
+      {}
+    ],
+    "castShadows": false,
+    "materialTag0": "m1"
+  },
+  "m1_ground_far": {
+    "name": "m1_ground_far",
+    "mapTo": "m1_ground_far",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "7375b6a1-d67d-58cc-ba8a-ff93a9813f26",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 1,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_ground_far_b.color.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "castShadows": false,
+    "materialTag0": "m1"
+  },
+  "m1_ground_0": {
+    "name": "m1_ground_0",
+    "mapTo": "m1_ground_0",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "aff8b366-8ca1-5f46-85f8-a48c88f0aa36",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 1,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_ground_0_b.color.png",
+        "detailMap": "/levels/m1_hawkesbury_test/art/textures/m1_ground_detail3.data.png",
+        "detailScale": [
+          544,
+          544
+        ],
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "GRASS",
+    "materialTag0": "m1"
+  },
+  "m1_ground_1": {
+    "name": "m1_ground_1",
+    "mapTo": "m1_ground_1",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "17b8b8ca-27d7-53ea-8706-f0b0eba804b1",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 1,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_ground_1_b.color.png",
+        "detailMap": "/levels/m1_hawkesbury_test/art/textures/m1_ground_detail3.data.png",
+        "detailScale": [
+          544,
+          544
+        ],
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "GRASS",
+    "materialTag0": "m1"
+  },
+  "m1_ground_2": {
+    "name": "m1_ground_2",
+    "mapTo": "m1_ground_2",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "e0f813c3-5512-5321-be08-95231cf4f78e",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 1,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_ground_2_b.color.png",
+        "detailMap": "/levels/m1_hawkesbury_test/art/textures/m1_ground_detail3.data.png",
+        "detailScale": [
+          544,
+          544
+        ],
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "GRASS",
+    "materialTag0": "m1"
+  }
+}

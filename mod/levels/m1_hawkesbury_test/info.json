@@ -1,0 +1,47 @@
+{
+  "title": "M1 Hawkesbury River test (10 km)",
+  "description": "Test section of the M1 Pacific Motorway at true 1:1 scale: 10 km each way from Cowan across the Hawkesbury River towards Mount White. Roads (c) OpenStreetMap contributors (ODbL). Elevation: Geoscience Australia 5 m LiDAR (CC BY 4.0), gaps filled from NSW Spatial Services. Ground colour: contains modified Copernicus Sentinel data 2026.",
+  "previews": [
+    "preview.jpg"
+  ],
+  "size": [
+    16240,
+    16240
+  ],
+  "biome": "Sandstone bushland and river",
+  "roads": "Six-lane motorway",
+  "suitablefor": "Highway driving",
+  "features": "Hawkesbury River bridge, sandstone cuttings",
+  "country": "Australia",
+  "region": "New South Wales",
+  "authors": "RBAO Studio Development",
+  "defaultSpawnPointName": "spawn_default",
+  "supportsTraffic": false,
+  "supportsTimeOfDay": true,
+  "spawnPoints": [
+    {
+      "objectname": "spawn_default",
+      "translationId": "Northbound start, Cowan",
+      "description": "Start of the section. Drive north through the sandstone cuttings to the Hawkesbury River.",
+      "preview": "preview.jpg"
+    },
+    {
+      "objectname": "spawn_bridge_nb",
+      "translationId": "Hawkesbury River bridge, northbound",
+      "description": "Just before the bridge.",
+      "preview": "preview.jpg"
+    },
+    {
+      "objectname": "spawn_southbound",
+      "translationId": "Southbound start, Mount White side",
+      "description": "Drive south, down to the river and up to Cowan.",
+      "preview": "preview.jpg"
+    },
+    {
+      "objectname": "spawn_bridge_sb",
+      "translationId": "Hawkesbury River bridge, southbound",
+      "description": "Just before the bridge.",
+      "preview": "preview.jpg"
+    }
+  ]
+}
