@@ -30,6 +30,9 @@ def build(s):
     roads=unary_union([p for c,a,b in near for p in strip(c,a,b,.2)]);s['rd']=roads;main=unary_union([p for c,a,b in near if c['id']<2 for p in strip(c,a,b,-2.)])
     Q=[Polygon(np.array(p)-OFF).buffer(0) for p in s['parking'] if len(p)>2];s['bays']=Q
     lines=[(LineString(np.array(r['p'])-OFF),HALF.get(r['k'],3.3)) for r in s['roads'] if len(r['p'])>1];core=unary_union(Q+[Polygon(np.array(b)-OFF) if len(b)>2 else shapely.Point(np.array(b[0])-OFF) for b in s['toilets'] if len(b)]) if Q or s['toilets'] else shapely.Point(c0);walls=unary_union([Polygon(np.array(b)-OFF).buffer(.4) for b in s['walls']]) if s['walls'] else None;core=core if s['kind']=='rest' and sum(q.area for q in Q)>300 else unary_union([core,shapely.Point(c0).buffer(90 if s['kind']=='rest' else 190)]);s['core']=core
+    if s['name']=='Tom Cat Creek':           # the model's exit lane ends beside the road
+        q,b=np.array([[c['x'][-1],c['y'][-1]] for c in chains if c['id']==1966][0]),np.array([[c['x'][-6],c['y'][-6]] for c in chains if c['id']==1966][0]);v=(q-b)/np.hypot(*(q-b));mr=unary_union([p for c,a_,b_ in near if c['id']==0 for p in strip(c,a_,b_,.2)])
+        o=np.array(shapely.ops.nearest_points(mr,shapely.Point(q+v*105))[0].coords[0]);u_=np.linspace(0,1,14)[:,None];w=u_*u_*(3-2*u_);lines.append((LineString((q-v*1.5+v*105*u_)*(1-w)+(q+(o-q)*u_)*w),2.6))
     if s['name'] in('Nerong Waterholes','Station Creek'):        # its way in is missing between the map data and the model
         e=np.concatenate([np.array(l.coords) for l,_ in lines]);q=e[e[:,1 if s['name'][0]=='N' else 0].argmin()];o=np.array(shapely.ops.nearest_points(roads,shapely.Point(q+([-12.,-22.] if s['name'][0]=='N' else [-60.,-25.])))[0].coords[0]);t=(o-q)/np.hypot(*(o-q));lines.append((LineString([q-t*2,q,o+t*2.5]),2.8))
     for i,(l,hw) in enumerate(list(lines)):    # an exit lane that stops just short of the road in the map data: lead it in
