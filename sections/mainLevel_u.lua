@@ -48,7 +48,7 @@ local function recordFrame(veh, dt)
   local pos = veh:getPosition()
   local moved = m1_stream and m1_stream.shifts ~= M.shifts      -- the car was moved to the next map centre: still the same drive
   if moved then M.shifts = m1_stream.shifts end
-  local jumped = M.last and not moved and pos:distance(M.last) > 30 + v * dt * 2
+  local jumped = M.last and not moved and pos:distance(M.last) > 30 + math.min(v, 150) * dt * 2
   M.last = vec3(pos.x, pos.y, pos.z)
   if jumped or v > 140 then            -- placed or reset, not driven: start the recording again
     run, M.settle = nil, 1

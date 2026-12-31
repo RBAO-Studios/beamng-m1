@@ -64,7 +64,7 @@ for home in(True,False):
     for _ in range(40):S.onUpdate(.03)
     for i in range(lo,k+30):
         for u in range(8):f=S.info().frame;w=A[i]+(A[i+1]-A[i])*u/8;g.CAR=g.vec3(w[0]-C[f-1][0],w[1]-C[f-1][1],w[2]);S.onUpdate(.03)
-    was=S.info().frame;q=h if home else [A[lo+7][0]-C[0][0]+3,A[lo+7][1]-C[0][1],A[lo+7][2]];g.CAR=g.vec3(*q)
+    was=S.info().frame;q=h if home else [A[lo+7][0]-C[0][0]+3,A[lo+7][1]-C[0][1],A[lo+7][2]];g.CAR=g.vec3(*q);g.VEL=g.vec3(0,2176214,0);S.onUpdate(.03);g.VEL=g.vec3(0,30,0)
     for _ in range(40):S.onUpdate(.03)
     f=S.info().frame;print('reset' if home else 'recover','in frame',was,'-> frame',f,'off by',round(float(np.hypot(g.CAR.x-q[0],g.CAR.y-q[1])),2))
 print('light changes',g.reloadsM,'error',S.error);S.stop();print('left over',g.live,g['items'])

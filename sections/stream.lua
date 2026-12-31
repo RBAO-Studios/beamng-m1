@@ -263,7 +263,7 @@ local function update(dtReal)
     return
   end
   if M.quiet then M.quiet = M.quiet > 1 and M.quiet - 1 or nil; return end
-  local v = veh:getVelocity():length()
+  local v = math.min(veh:getVelocity():length(), 150)     -- in the frame of a reset the game reports a wild speed
   if M.last and pos:distance(M.last) > 60 + v * dtReal * 3 then   -- put somewhere else: reset, recover, teleport
     M.last = nil
     local f, at = M.whichFrame(pos)
