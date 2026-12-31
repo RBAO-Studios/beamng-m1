@@ -133,7 +133,7 @@ function M.onClientEndMission()
 end
 
 local tick = 0
-function M.onUpdate(dtReal)
+local function update(dtReal)
   if not data then return end
   local veh = getPlayerVehicle(0)
   if not veh or m1_stream.error or not m1_stream.info().frame then return end
@@ -144,6 +144,13 @@ function M.onUpdate(dtReal)
   recordFrame(veh, dt)
   tick = tick + dtReal
   if tick > 0.5 and not m1_stream.quiet then tick = 0; under(veh) end
+end
+
+local broken = false
+function M.onUpdate(dtReal)            -- an error switches the measuring off, it must not come back every frame
+  if broken then return end
+  local ok, err = pcall(update, dtReal)
+  if not ok then broken = true; log('E', 'm1_unbroken', tostring(err)) end
 end
 
 return M
