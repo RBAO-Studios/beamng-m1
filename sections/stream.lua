@@ -34,7 +34,6 @@ local function make(set, i)
   o:setField('shapeName', 0, p.f)
   o:setField('collisionType', 0, 'None')
   o:setField('decalType', 0, 'None')
-  if p.k == 'far' or p.k == 'trees' or p.k == 'strip' then o:setField('castShadows', 0, '0') end
   o:setPosition(vec3(p.x + dx, p.y + dy, 0))
   o.canSave = false
   o:registerObject('m1s_' .. set.frame .. '_' .. i)
@@ -187,6 +186,7 @@ end
 function M.start(i)
   index = i
   sets, frame, clock, timer, M.stats, M.shifts, M.last, M.hold, M.quiet = {}, nil, 0, nil, {}, 0, nil, nil, nil
+  glow = 1
 end
 
 function M.stop()
@@ -255,6 +255,7 @@ local function update(dtReal)
     end
     if M.trees and clock - (M.built or -99) > 45 then M.trees.step(set, x, y, clock) end   -- leave the forest alone while the game is still building the solid world
   end
+  if clock % 97 == 0 then daylight() end
   if clock % 10 == 0 then
     local need = false
     for k, set in pairs(sets) do
@@ -263,6 +264,21 @@ local function update(dtReal)
     end
     if need then rebuild() end
   end
+end
+
+-- The picture trees shine a little, which fills the hard shadows they throw on each other. It has to follow the daylight.
+local GLOW, glow = 20000, 1
+local function daylight()
+  local tod = core_environment and core_environment.getTimeOfDay and core_environment.getTimeOfDay()
+  if not tod or not tod.time then return end
+  local f = math.max(0, math.min(1, math.cos(tod.time * 2 * math.pi) * 2.5))     -- 0 is noon, 0.5 midnight
+  if math.abs(f - glow) < 0.12 and not (f == 0 and glow > 0) and not (f == 1 and glow < 1) then return end
+  local m = scenetree.findObject('m1_treecards')
+  if not m then return end
+  m:setField('emissiveIntensityNits', 0, tostring(math.max(1, GLOW * f)))
+  m:flush()
+  m:reload()
+  glow = f
 end
 
 -- An error stops the streaming with a message; it must not come back every frame and hold the game.

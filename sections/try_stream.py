@@ -19,6 +19,7 @@ function createObject(c) nid=nid+1;local o={id=nid,f={}};
  function o:setField(k,i,v) self.f[k]=v end function o:setPosition(p) self.p=p end function o:registerObject(n) assert(not names[n],'name twice '..n);names[n]=true;self.n=n;objs[self.id]=self;live=live+1 end
  function o:getID() return self.id end function o:delete() objs[self.id]=nil;names[self.n]=nil;live=live-1 end function o:addObject() end return o end
 names={}
+TOD={time=0};core_environment={getTimeOfDay=function() TOD.time=(TOD.time+0.01)%1;return TOD end};reloadsM=0
 scenetree={findObjectById=function(i) return objs[i] end}
 be={reloadCollision=function() reloads=reloads+1 end}
 function hptimer() return {stop=function() return 0 end} end
@@ -33,7 +34,7 @@ items=0
 local I={} I.__index=I function I:getPosition() return self.p end function I:getKey() return self end function I:getUid() return 1 end
 local D={createNewItem=function(s,k,m,z) assert(k and z>0.1 and z<5,z);return setmetatable({p=m.p},I) end,addItem=function(s,i) return i end,
 updateItem=function(s,k,from,kd,m,z) assert(from.x==k.p.x and from.y==k.p.y and z>0.1 and z<5 and kd);local a,b=k.p.z>-2000,m.p.z>-2000;if a and not b then items=items-1 elseif b and not a then items=items+1 end;return setmetatable({p=m.p},I) end}
-scenetree.findObject=function(n) return n=='theForest' and {getData=function() return D end} or {name=n} end
+scenetree.findObject=function(n) return n=='theForest' and {getData=function() return D end} or {name=n,setField=function() end,flush=function() end,reload=function() reloadsM=reloadsM+1 end} end
 function QuatF() return {getMatrix=function() return {setPosition=function(s,p) s.p=p end} end} end
 function log(a,b,c) error(c) end
 T=(loadstring or load)(TRE)()
@@ -56,4 +57,4 @@ for P,rev in((I['paths']['nb'],0),(I['paths']['sb'],1)):
                 f=S.info().frame;p=np.array(P[i]);w=p+(np.array(P[i+1])-p)*u/8;g.CAR=g.vec3(w[0]-C[f-1][0],w[1]-C[f-1][1],w[2]);t=time.perf_counter();S.onUpdate(.03);worst=max(worst,time.perf_counter()-t);f2=S.info().frame
                 if f2!=f:moves.append((f,f2,round(float((w[:2]-sm['p'])@np.array(sm['d']))),round(float(np.hypot(g.CAR.x+C[f2-1][0]-w[0],g.CAR.y+C[f2-1][1]-w[1])),4)))
         print('SB' if rev else 'NB','join',a,'moves',moves,'live',g.live,'plants',g['items'],'mean ms',round((time.time()-w0)/((hi-lo)*8)*1000,2),'worst',round(worst*1000))
-print('short',g.T.stats.short,'made',g.T.stats.made);print('error',S.error);S.stop();print('left over',g.live,g['items'])
+print('short',g.T.stats.short,'made',g.T.stats.made);print('light changes',g.reloadsM,'error',S.error);S.stop();print('left over',g.live,g['items'])
