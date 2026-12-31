@@ -51,7 +51,7 @@ def sat(E,N):
     assert done.all();return lin(out)
 from scipy.spatial import cKDTree
 rt=[]
-for ci,a,b in((0,S0,S1),(1,401444.,411564.)):s=np.arange(a,b,8.);rt.append(at(chains[ci],s,0*s)[:,:2])
+for ci,a,b in((0,S0,S1),(1,487860.,497980.)):s=np.arange(a,b,8.);rt.append(at(chains[ci],s,0*s)[:,:2])
 RT=cKDTree(np.concatenate(rt))
 def ground_tex(name,x0,y0,size,px):      # image row 0 = north
     m=(np.arange(px)+.5)/px*size;E,N=np.meshgrid(x0+m,y0+size-m);g=sat(E,N);st=max(1,px//512)

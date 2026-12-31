@@ -4,7 +4,7 @@ from scipy.spatial import Delaunay,cKDTree
 from scipy.interpolate import LinearNDInterpolator
 import time
 X0,X1,Y0,Y1=-8100.,8140.,-8120.,8120.
-SB0,SB1=401444.,411564.
+SB0,SB1=487860.,497980.
 def route():
     p=[];
     for ci,a,b in((0,S0,S1),(1,SB0,SB1)):s=np.arange(a,b,4.);q=at(chains[ci],s,0*s);p.append(q[:,:2])

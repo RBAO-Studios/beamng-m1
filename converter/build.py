@@ -263,6 +263,13 @@ def sign_part():
             assert ok,s;la=(ea+eb)/2;qe=at(m_,ms,-la);c=qe[:2];H=max(float(at(m_,ms,-ea)[2]),float(at(rc,rr,lp(rc,'R',rr))[2]));bot=H+1.6;t=np.array([-u[1],u[0]]);d=-t;print('exit sign moved',round(float(np.hypot(*(c-p))),1),'m, gap between the roads',round(float(eb-ea),1));n=u
             for M in(V[key],COL[key]):box(M,*(c-d*.055),min(g1(*c),H)-.6,bot+h*.92,1,0,.035,.035,'m1_post')
         else:
+            for back in np.arange(0,205,5.):          # no room in front of a rock face: slide the sign back towards the traffic
+                if not back:pb,nb_,Hb=p,n,H
+                else:
+                    ch=chains[s['c']];sg=1 if n@[lp(ch,'nx',s['s']),lp(ch,'ny',s['s'])]>0 else -1;sb=s['s']-back;qb=at(ch,sb,sg*float(lp(ch,'R' if sg>0 else 'L',sb)+lp(ch,'sr' if sg>0 else 'sl',sb)));pb=qb[:2];Hb=float(qb[2]);nb_=sg*np.array([lp(ch,'nx',sb),lp(ch,'ny',sb)]);nb_/=np.hypot(*nb_)
+                if w<3 or s['c']>1 or min(max(g1(*(pb+nb_*(l+w*q))) for q in(-.5,-.25,0,.25,.5)) for l in np.arange(w/2+(.1 if back else -.5),1.36+w/2,.25))+.4<=Hb+(1.9 if back else 4.2):break
+            else:raise SystemExit(('no room for',s))
+            if back:t=np.array([-nb_[1],nb_[0]])*np.sign(np.array([-nb_[1],nb_[0]])@t);p,n,H=pb,nb_,Hb;x,y=p;key=cell(x,y);print(s['k'],'moved back',back,'m');s['s']-=back
             big=w>2.2;tall=1.7 if big else 1.6;lat=1.35+w/2
             while lat>w/2-.5 and max(g1(*(p+n*lat)),g1(*(p+n*(lat+w*.45))))>H+tall-.2:lat-=.25
             deep=H-g1(*(p+n*lat))>3
