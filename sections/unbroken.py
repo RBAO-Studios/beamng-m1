@@ -59,7 +59,9 @@ pid=lambda n:str(uuid.uuid5(uuid.UUID('6f1d7d1e-3b0c-4c53-9a77-0d1a5c0b7e10'),'u
 def items_(rel,rows):os.makedirs(f'{B}/main/{rel}',exist_ok=True);open(f'{B}/main/{rel}/items.level.json','w',newline='\n').write(''.join(json.dumps(r,separators=(',',':'))+'\n' for r in rows))
 def ob(cls,name,parent=None,**k):return {'name':name,'class':cls,'persistentId':pid(cls+name),**({'__parent':parent} if parent else {}),**k}
 items_('',[ob('SimGroup','MissionGroup',enabled='1')]);items_('MissionGroup',[ob('SimGroup',g,'MissionGroup') for g in('PlayerDropPoints','Sky')]+[ob('Forest','theForest','MissionGroup',position=[0,0,0])])
-src=f'{H}/out/levels/{lv(SEC[0])}/main/MissionGroup/Sky/items.level.json';items_('MissionGroup/Sky',[{**json.loads(l),'persistentId':pid('sky'+str(i))} for i,l in enumerate(open(src))])
+src=f'{H}/out/levels/{lv(SEC[0])}/main/MissionGroup/Sky/items.level.json';SKYFIX=dict(tod=dict(version=2,animate='0',animate0='0',azimuthOverride=0,enableStartTimeFallBack=False,latitude=-32.0,longitude=152.0,utcOffset='10',axisTilt=23.4,rotationMatrix=[1,0,0,0,1,0,0,0,1]),   # without these the sun stands still
+ sunsky=dict(nightColor=[0,0,0,1],nightFogColor=[0,0,0,1],moonMat='Moon_Glow_Mat',moonScale=.05,moonAngularSize=.67,starVisibility=1,shadowDarkenColor=[0,0,0,0]))
+items_('MissionGroup/Sky',[{**(q:=json.loads(l)),**SKYFIX.get(q['name'],{}),'persistentId':pid('sky'+str(i))} for i,l in enumerate(open(src))])
 rows=[]
 for q in idx['spawns']:
     f=np.array(q['dir'][:2]);f/=np.hypot(*f);rows.append(ob('SpawnSphere',q['name'],'PlayerDropPoints',position=q['pos'],rotationMatrix=np.round([-f[1],f[0],0,-f[0],-f[1],0,0,0,1],6).tolist(),dataBlock='SpawnSphereMarker',autoplaceOnSpawn='0',enabled='1',homingCount='0',indoorWeight='1',isAIControlled='0',lockCount='0',outdoorWeight='1',radius=5,sphereWeight='1'))
