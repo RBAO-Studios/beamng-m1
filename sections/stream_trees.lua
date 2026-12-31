@@ -6,6 +6,8 @@ local DIR = '/levels/m1_unbroken/trees/'
 local MAKE, OFF = 1700, 2100
 local DEEP = -3000
 T.PER = 40                              -- plants moved in a frame
+T.EVERY = 1                             -- plants are moved only in every so many frames, for tests
+T.OPEN = 2                              -- square files read in a frame
 T.OFF = false                           -- true: no plants at all, for tests
 local index, data, kinds, free, leaving
 
@@ -70,6 +72,7 @@ local function open(set, k)
   set.trees[k] = { p = p, n = math.floor(n / 6), done = 0, items = {}, dx = dx, dy = dy, on = true }
 end
 
+
 local function plant(c, j)
   local p, i = c.p, j * 6
   local list = free[p[i + 1]]
@@ -103,7 +106,7 @@ local function look(set, x, y)
       local have = set.trees[k]
       if have then
         if d > OFF then have.on = false; leaving[#leaving + 1] = have; set.trees[k] = nil end
-      elseif d < MAKE then open(set, k) end
+      elseif d < MAKE then set.trees[k] = { items = {}, done = 0, n = 1, on = true, unread = true } end
     end
   end
 end
@@ -121,17 +124,22 @@ function T.fill(set, x, y)
   set.trees = set.trees or {}
   look(set, x, y)
   leave(1e9)
-  for _, c in pairs(set.trees) do work(c, 1e9) end
+  for k, c in pairs(set.trees) do
+    if c.unread then open(set, k); c = set.trees[k] end
+    work(c, 1e9)
+  end
 end
 
 function T.step(set, x, y, clock)
   if not data then return end
   set.trees = set.trees or {}
   if (clock + set.frame * 17) % 45 == 0 then look(set, x, y) end
-  local left = leave(T.PER)
-  for _, c in pairs(set.trees) do
+  if clock % T.EVERY ~= 0 then return end
+  local left, read = leave(T.PER), 0
+  for k, c in pairs(set.trees) do
     if left <= 0 then break end
-    if c.done < c.n then left = work(c, left) end
+    if c.unread and read < T.OPEN then open(set, k); c = set.trees[k]; read = read + 1 end   -- replaces a square that is already in the list
+    if not c.unread and c.done < c.n then left = work(c, left) end
   end
 end
 
