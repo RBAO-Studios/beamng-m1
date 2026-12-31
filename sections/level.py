@@ -88,4 +88,4 @@ path=[[np.round(at(c,s,1.75),2).tolist() for s in np.arange(a+20,b-20,20.)] for 
 nb_=lambda k,sp:{} if not 0<=k<len(REGIONS) else dict(level=f"m1_{k+1:02d}_{REGIONS[k]['key']}",spawn=sp,title=REGIONS[k]['title'])
 join={k:v for k,v in dict(nextLevel=nb_(RID,'spawn_default'),prevLevel=nb_(RID-2,'spawn_southbound')).items() if v}
 json.dump(dict(**join,version=2,level=LV,section=RID,title=RG['title'],spawns=sp,checks=ck,path=dict(nb=path[0],sb=path[1]),speed=dict(nb=[[s-S0,v] for s,v in chains[0]['spd']],sb=[[s-SB0,v] for s,v in chains[1]['spd']])),open(f'{B}/m1_test.json','w'),separators=(',',':'));print(len(objs),'objects',len(ck),'road checks',len(sp),'start points')
-open(f'{B}/mainLevel.lua','w',newline='\n').write(open('mainLevel.lua').read().replace('@LEVEL@',LV));shutil.copy('preview.jpg',f'{B}/preview.jpg')
+open(f'{B}/mainLevel.lua','w',newline='\n').write(open('mainLevel.lua').read().replace('@LEVEL@',LV));import section_preview;section_preview.draw(f'{B}/preview.jpg')
