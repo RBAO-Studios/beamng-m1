@@ -5,7 +5,9 @@ from scipy.ndimage import maximum_filter
 from scipy.spatial import cKDTree
 WC='levels/west_coast_usa/art/shapes/trees/';IT='levels/italy/art/shapes/trees/trees_italy/'
 KIND=dict(tall=(WC+'trees_eucalyptus/eucalyptus_tall.dae',22.5),double=(WC+'trees_eucalyptus/eucalyptus_double.dae',14.7),group=(WC+'trees_eucalyptus/eucalyptus_group.dae',20.3),
- scraggly=(IT+'scraggly_bush.dae',3.8),fluffy=(IT+'fluffy_bush.dae',2.5),shrub=(WC+'trees_shrub/shrub_e.dae',3.1))
+ scraggly=(IT+'scraggly_bush.dae',3.8),fluffy=(IT+'fluffy_bush.dae',2.5),shrub=(WC+'trees_shrub/shrub_e.dae',3.1),
+ bangalow=('levels/jungle_rock_island/art/shapes/trees/trees_palm/palm_medium.dae',17.4),bangalow_yg=('levels/jungle_rock_island/art/shapes/trees/trees_palm/palm_small.dae',8.3),cabbage=(WC+'trees_palm/fanpalm_tall.dae',17.1))
+PALMS={5:.015,6:.04,7:.055,8:.08}                  # share of the trees near the road that are palms, by section: more towards the north
 # spacing in metres by distance from the edge of the motorway: trees, bushes
 BANDS=[(0,60,9.5,8.),(60,180,12.,14.),(180,420,17.,0),(420,880,23.,0)]
 CLEAR,CLEAR_BUSH=9.,4.5                          # metres kept free beside the seal
@@ -31,6 +33,9 @@ def place():
             p,dm,h,d=p[k],dm[k],h[k],d[k];zz,nz=surf(p);k=(zz>1.2)&(nz>(.62 if bush else .7));p,dm,h,d,zz=p[k],dm[k],h[k],d[k],zz[k];m=len(p);u=rng.random(m)
             if bush:names=np.array(['scraggly','fluffy','shrub']);n=names[(u*3).astype(int)];w=np.where(h>=4,1.2+2.2*rng.random(m),np.maximum(1.,h));H0=np.array([KIND[q][1] for q in names])[(u*3).astype(int)];s=np.clip(w/H0,.55,1.25)
             else:H=h*(.88+.24*rng.random(m));n=np.where(dm>180,'group',np.where((H<14)|(u<.35),'double',np.where(u<.5,'tall','group')));H0=np.array([KIND[q][1] for q in n.tolist()]) if m else np.zeros(0);s=np.clip(H/H0,.45,1.3)
+            if not bush and RID in PALMS and m:   # palms stand in groups on low, wet ground, most of them at the forest edge
+                X_,Y_=(p+[CX,CY]).T;gr=np.sin(X_/83.+1.7*np.sin(Y_/131.))*np.sin(Y_/97.+1.3*np.sin(X_/149.));w=np.where((dm<300)&(zz<70)&(rng.random(m)<PALMS[RID]*np.where(gr>.25,3.4,.35)*np.where(dm<45,1.7,1.)))[0]
+                v=rng.random(len(w));nw=np.where(v<.5,'bangalow',np.where(v<.72,'bangalow_yg','cabbage'));n=n.astype('U12');n[w]=nw;s[w]=np.clip(h[w]/17.,.62,1.05)*np.where(v<.72,1.,.95)
             parts.append((n.astype('U12'),np.c_[p,zz-.12-.15*(not bush)],rng.uniform(0,2*np.pi,m),s,np.minimum(d,999),np.full(m,bush),dm))
     n,P,yaw,s,d,bush,dm=(np.concatenate([q[i] for q in parts]) for i in range(7));q=P[:,:2];rad=np.where(bush==1,2.6,8.5)*s;hide=np.zeros(len(q),bool);KQ=cKDTree(q)
     for g in S:                                 # nothing between a driver and a sign

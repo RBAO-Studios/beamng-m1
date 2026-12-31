@@ -116,7 +116,13 @@ end
 
 function M.onClientStartMission()
   reset()
-  if data then extensions.load('m1_map'); if m1_map then m1_map.setSection(data.section) end end
+  if not data then return end
+  extensions.load('m1_handover', 'm1_map')
+  if m1_handover then m1_handover.setLevel(data) end
+  if m1_map then
+    m1_map.setSection(data.section)
+    m1_map.onOtherSection = function(target) if m1_handover then m1_handover.go(target) end end
+  end
 end
 
 function M.onClientEndMission()
