@@ -1,0 +1,61 @@
+"""The unbroken drive: one thin level that streams the pieces of several sections. Usage: unbroken.py OUT section..."""
+import sys,json,os,shutil,uuid,re,glob,numpy as np
+import importlib
+os.environ['REGION']='0'
+import common as C
+OUT=sys.argv[1];SEC=[int(q) for q in sys.argv[2:]];B=f'{OUT}/levels/m1_unbroken';H=C.HERE;R=C.REGIONS;lv=lambda j:f"m1_{j:02d}_{R[j-1]['key']}";nb,sb=C.chains[:2]
+os.makedirs(B+'/art',exist_ok=True);shutil.rmtree(B+'/trees',ignore_errors=True);shutil.rmtree(B+'/main',ignore_errors=True)
+def seam(j):                               # line between section j and j+1, in the model's own frame
+    s=R[j-1]['nb'][1];d=C.at(nb,s+30,0.)[:2]-C.at(nb,s-30,0.)[:2];d/=np.hypot(*d);return C.at(nb,s,0.)[:2],d
+idx=dict(sections=[],pieces=[],seams=[],spawns=[],cells=[],plants=[]);M={};plants={};items={};paths=dict(nb=[],sb=[])
+KIND=dict(ground='ground',road='road',barrier='barrier',sign='sign',site='site',town='town')
+def box(path):                             # half the side of the square a piece covers, about its position
+    t=open(path).read(400000);m=re.search(r'-p-a" count="\d+">([^<]*)',t);v=np.array(m.group(1).split(),float);v=v[:len(v)//3*3].reshape(-1,3);return float(np.abs(v[:,:2]).max())
+for n,j in enumerate(SEC,1):
+    c=R[j-1]['c'];W=f'{H}/work/r{j}/';first=len(idx['pieces'])+1;src=f'{H}/out/levels/{lv(j)}'
+    for part,k in KIND.items():
+        f=W+f"build_{part}{'_u' if part=='ground' else ''}.json"
+        for o in json.load(open(f))['objs']:
+            if o['name']=='water':kk,r='far',99999.
+            else:kk=('far' if o['group']=='M1_far' else k);r=2048. if kk=='far' else 256.
+            p=f"/levels/m1_unbroken/art/shapes/r{j}/{o['name']}.dae" if part=='ground' else f"/levels/{lv(j)}/art/shapes/{o['name']}.dae"
+            if kk=='ground':q=re.match(r'ground_(\d+)',o['name']);r=float(q.group(1))/2
+            idx['pieces'].append(dict(f=p,k=kk,s=n,x=o['pos'][0],y=o['pos'][1],r=r,**({} if o['coll']=='None' else dict(c=o['coll']))))
+    M.update(json.load(open(src+'/art/m1.materials.json')));plants.update(json.load(open(src+'/art/plants.materials.json')))
+    for k,v in json.load(open(src+'/art/forest/managedItemData.json')).items():items.setdefault(k,v)
+    g=json.load(open(W+'ground_tex.json'));u=json.load(open(W+'ground_tex_u.json'));assert all(q in g[k] for k in u for q in u[k]),'a ground picture is missing'
+    sec=dict(c=c,title=R[j-1]['title'],first=first,last=len(idx['pieces']),number=j,level='/levels/'+lv(j));T=json.load(open(src+'/m1_test.json'))
+    for q in T['spawns']:idx['spawns'].append(dict(s=n,name=f"s{j}_{q['name'][6:]}",title=q['title'],desc=q['desc'],pos=q['pos'],dir=q['dir']))
+    for k in('nb','sb'):paths[k].append([[round(p[0]+c[0],2),round(p[1]+c[1],2),p[2]] for p in T['path'][k]])
+    if n<len(SEC):p,d=seam(j);idx['seams'].append(dict(p=p.round(3).tolist(),d=d.round(8).tolist()))
+    # plants, cut at the lines
+    z=dict(np.load(W+'trees.npz'));P=z['P'];keep=np.ones(len(P),bool)
+    for jj,sd in((j,-1),(j-1,1)):
+        if jj in SEC and jj+1 in SEC:p,d=seam(jj);keep&=((P[:,:2]+c-p)@d)*sd>0
+    from_=len(idx['cells'])+1;key=np.char.add(np.char.add('m1_',z['n']),np.where((z['d']<15)&(z['bush']==0),'_solid',''))[keep]
+    for k in np.unique(key):
+        if k not in idx['plants']:idx['plants'].append(str(k))
+    pi=np.array([idx['plants'].index(k)+1 for k in key]);P=P[keep];A=np.c_[pi,P,z['yaw'][keep],z['s'][keep]].astype('<f4');ce=np.floor(P[:,:2]/250).astype(int);u,inv=np.unique(ce,axis=0,return_inverse=True);os.makedirs(f'{B}/trees/{j}',exist_ok=True)
+    o=np.argsort(inv.ravel(),kind='stable');cut=np.r_[0,np.cumsum(np.bincount(inv.ravel()))]
+    for i,(a,b) in enumerate(u.tolist()):A[o[cut[i]:cut[i+1]]].tofile(f'{B}/trees/{j}/{i}.bin');idx['cells'].append(dict(f=f'{j}/{i}.bin',s=n,x=a*250+125,y=b*250+125))
+    sec['cells']=[from_,len(idx['cells'])];idx['sections'].append(sec)
+S=np.array([q['pos'][:2] for q in idx['spawns']]);D=np.hypot(*(S[:,None]-S[None]).transpose(2,0,1));D[np.diag_indices(len(S))]=1e9;print('start points',len(S),'closest pair',D.min().round())
+idx['paths']={k:sum(v if k=='nb' else v[::-1],[]) for k,v in paths.items()}
+json.dump(idx,open(B+'/index.json','w'),separators=(',',':'));json.dump(M,open(B+'/art/m1.materials.json','w'),separators=(',',':'));json.dump(plants,open(B+'/art/plants.materials.json','w'))
+os.makedirs(B+'/art/forest',exist_ok=True);json.dump(items,open(B+'/art/forest/managedItemData.json','w'),indent=1)
+# the level itself: sky, start points, an empty forest
+pid=lambda n:str(uuid.uuid5(uuid.UUID('6f1d7d1e-3b0c-4c53-9a77-0d1a5c0b7e10'),'unbroken'+n))
+def items_(rel,rows):os.makedirs(f'{B}/main/{rel}',exist_ok=True);open(f'{B}/main/{rel}/items.level.json','w',newline='\n').write(''.join(json.dumps(r,separators=(',',':'))+'\n' for r in rows))
+def ob(cls,name,parent=None,**k):return {'name':name,'class':cls,'persistentId':pid(cls+name),**({'__parent':parent} if parent else {}),**k}
+items_('',[ob('SimGroup','MissionGroup',enabled='1')]);items_('MissionGroup',[ob('SimGroup',g,'MissionGroup') for g in('PlayerDropPoints','Sky')]+[ob('Forest','theForest','MissionGroup',position=[0,0,0])])
+src=f'{H}/out/levels/{lv(SEC[0])}/main/MissionGroup/Sky/items.level.json';items_('MissionGroup/Sky',[{**json.loads(l),'persistentId':pid('sky'+str(i))} for i,l in enumerate(open(src))])
+rows=[]
+for q in idx['spawns']:
+    f=np.array(q['dir'][:2]);f/=np.hypot(*f);rows.append(ob('SpawnSphere',q['name'],'PlayerDropPoints',position=q['pos'],rotationMatrix=np.round([-f[1],f[0],0,-f[0],-f[1],0,0,0,1],6).tolist(),dataBlock='SpawnSphereMarker',autoplaceOnSpawn='0',enabled='1',homingCount='0',indoorWeight='1',isAIControlled='0',lockCount='0',outdoorWeight='1',radius=5,sphereWeight='1'))
+items_('MissionGroup/PlayerDropPoints',rows)
+a,b=R[SEC[0]-1]['title'].split(' to ')[0],R[SEC[-1]-1]['title'].split(' to ')[1];km=sum((R[j-1]['nb'][1]-R[j-1]['nb'][0])/1000 for j in SEC)
+I=json.load(open(f'{H}/out/levels/{lv(SEC[0])}/info.json'));I.update(title=f'M1 unbroken: {a} to {b}',defaultSpawnPointName=idx['spawns'][0]['name'],features=f'{a} to {b}',spawnPoints=[dict(objectname=s['name'],translationId=s['title'],description=s['desc'],preview='preview.jpg') for s in idx['spawns']],description=re.sub(r'Section \d.*?each way',f'{a} to {b}, {km:.0f} km each way without a loading screen',I['description']))
+json.dump(I,open(B+'/info.json','w'),indent=2,ensure_ascii=False);shutil.copy(f'{H}/out/levels/{lv(SEC[0])}/preview.jpg',B+'/preview.jpg')
+os.makedirs(f'{OUT}/lua/ge/extensions/m1',exist_ok=True);shutil.copy('stream.lua',f'{OUT}/lua/ge/extensions/m1/stream.lua');shutil.copy('stream_trees.lua',f'{OUT}/lua/ge/extensions/m1/streamTrees.lua')
+shutil.copy('mainLevel_u.lua',B+'/mainLevel.lua')
+print(len(idx['pieces']),'pieces',len(idx['cells']),'squares of plants',len(M),'materials')

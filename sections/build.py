@@ -5,7 +5,7 @@ from collections import defaultdict
 from scipy.spatial import cKDTree
 import terrain as TR,sites as SITES
 import bores as BO
-ROOT,PART=sys.argv[1:3];BASE=f'{ROOT}/levels/{LV}';SH=f'{BASE}/art/shapes';os.makedirs(SH,exist_ok=True)
+ROOT,PART=sys.argv[1:3];BASE=f'{ROOT}/levels/{LV}';SH=f'{BASE}/art/shapes' if not UNB else f'{ROOT}/levels/m1_unbroken/art/shapes/r{RID}';os.makedirs(SH,exist_ok=True)
 import glob
 for f in glob.glob(f"{SH}/{dict(ground='ground_',road='road_',barrier='barrier_',sign='sign_',site='rest_',town='town_')[PART]}*.dae")+(glob.glob(f'{SH}/far_*.dae')+glob.glob(f'{SH}/water*.dae') if PART=='ground' else []):os.remove(f)
 CS=512.;cell=lambda x,y:(int(np.floor(x/CS)),int(np.floor(y/CS)));cen=lambda k:np.array([(k[0]+.5)*CS,(k[1]+.5)*CS,0.])
@@ -40,7 +40,10 @@ def rows(c,s0,s1,tol,mx,breaks=()):      # lengths of road that may be drawn as 
 def ground_part():
     global P,N,t
     # ---------------------------------------------------------------- ground
-    z=np.load(W+'terrain.npz');P,N,t=z['P'].copy(),z['N'],z['t'].astype(np.int64)
+    z=np.load(W+('terrain_u.npz' if UNB else 'terrain.npz'));P,N,t=z['P'].copy(),z['N'],z['t'].astype(np.int64)
+    if UNB:                                # only this section's side of the lines where sections meet
+        for p,d,side in seams():
+            al=((P[:,:2]-p)@d)*side;ct_=al[t].mean(1);cross=(al[t].min(1)<-.02)&(al[t].max(1)>.02);l_=np.abs((P[t].mean(1)[:,:2]-p)@np.array([-d[1],d[0]]));print('triangles across the seam',int((cross&(l_<11000)).sum()),'nearest to the road',l_[cross].min() if cross.any() else None);t=t[ct_>0]
     A,B,C=(P[t[:,i]] for i in range(3));fn=np.cross(B-A,C-A);fn/=np.linalg.norm(fn,axis=1)[:,None];ct=(A+B+C)/3;dr,_=TR.RT.query(ct[:,:2])
     # rock faces: a smooth 'steepness' value per point, with triangles cut along its zero line so the edge is a clean curve
     from scipy.sparse import coo_matrix;from scipy.sparse.csgraph import connected_components
@@ -92,7 +95,7 @@ def ground_part():
         for b in range(int(lo[1]),int(hi[1])):
             if TR.RT.query([(a+.5)*2048,(b+.5)*2048])[0]<TR.WIDE+1500:w.quad([[a*2048,b*2048,-.3],[a*2048+2048,b*2048,-.3],[a*2048+2048,b*2048+2048,-.3],[a*2048,b*2048+2048,-.3]],'m1_water')
     emit('water','M1_far',np.zeros(3),[('water_a2',w.done())],'None',False,True)
-    json.dump({k:sorted(v) for k,v in TEX.items()},open(W+'ground_tex.json','w'))
+    json.dump({k:sorted(v) for k,v in TEX.items()},open(W+('ground_tex_u.json' if UNB else 'ground_tex.json'),'w'))
 def road_part():
     # ---------------------------------------------------------------- roads: paint is cut into the surface, so nothing overlaps
     HI,LO,COL=(defaultdict(Mesh) for _ in range(3));lw=[.075,.065,.1,.5]
@@ -492,4 +495,4 @@ def town_part():
         if h is None:continue
         ms=[(f'town_a{rnd(radius(h[0]),300+radius(h[0]))}',h),('town_a2',l or h)]+([('Colmesh-1',cc)] if cc else []);emit(nm('town',*k),'M1_buildings',k,ms,'Collision Mesh' if cc else 'None')
 dict(town=town_part,site=site_part,ground=ground_part,road=road_part,barrier=barrier_part,sign=sign_part)[PART]()
-json.dump(dict(objs=objs,stats=stats),open(W+f'build_{PART}.json','w'));print(PART,json.dumps(stats));print(len(objs),'objects')
+json.dump(dict(objs=objs,stats=stats),open(W+f'build_{PART}{"_u" if UNB else ""}.json','w'));print(PART,json.dumps(stats));print(len(objs),'objects')

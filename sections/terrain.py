@@ -44,11 +44,33 @@ class Surf:                              # heights on the triangulation
     def __init__(s,pts):s.D=Delaunay(pts)
     def __call__(s,z,q):
         f=s.D.find_simplex(q);X=s.D.transform[f];b=np.einsum('nij,nj->ni',X[:,:2],q-X[:,2]);b=np.c_[b,1-b.sum(1)];r=(b*z[s.D.simplices[f]]).sum(1);r[f<0]=np.nan;return r,f
+class Seam:                              # matching points on the lines where two sections meet
+    def __init__(s):
+        g=[0.]
+        while g[-1]<WIDE+900:g.append(g[-1]+s.sp(g[-1]))
+        l=np.array(g);s.l=np.r_[-l[:0:-1],l];s.S=seams();s.P=np.concatenate([p+np.outer(s.l,[-d[1],d[0]]) for p,d,_ in s.S]) if s.S else np.zeros((0,2))
+        s.z=ground(s.P[:,0],s.P[:,1]) if len(s.P) else np.zeros(0)
+        if len(s.P):                       # clear below every road that crosses the line
+            RS=road_samples(1.);R2=[]
+            for c in chains[:2]:
+                for p,_,_ in s.S:
+                    i=np.hypot(c['x']-p[0],c['y']-p[1]).argmin()*c['st'];q=np.arange(i-25,i+25,1.);A=-lp(c,'L',q)-lp(c,'sl',q);B=lp(c,'R',q)+lp(c,'sr',q);R2+=[at(c,q,A+(B-A)*f) for f in np.linspace(0,1,9)]
+            RS=np.concatenate([RS]+R2);K=cKDTree(RS[:,:2])
+            for i,w in enumerate(K.query_ball_point(s.P,3.6)):
+                if w:s.z[i]=min(s.z[i],RS[w,2].min()-.3)
+    @staticmethod
+    def sp(l):return float(np.select([l<130,l<360,l<950,l<2100,l<4200],[2.5,5.,10.,20.,40.],80.))
+    def ok(s,q):                           # points that may stay: not so close to a line that its edges would be lost
+        k=np.ones(len(q),bool)
+        for p,d,_ in s.S:
+            v=q-p;al=np.abs(v@d);la=np.abs(v@np.array([-d[1],d[0]]));k&=(al>.56*np.select([la<131,la<365,la<960,la<2120,la<4240],[2.5,5.,10.,20.,40.],80.))|(la>s.l[-1])
+        return k
 def build():
-    t0=time.time();RS=road_samples();pts=lat(320.,WIDE);z=ground(pts[:,0],pts[:,1])
+    t0=time.time();RS=road_samples();SM=Seam() if UNB else None;pts=lat(320.,WIDE);pts=pts if not UNB else np.r_[SM.P,pts[SM.ok(pts)]];z=ground(pts[:,0],pts[:,1]);ns=len(SM.P) if UNB else 0
+    if ns:z[:ns]=SM.z
     tol=lambda d:np.interp(d,[0,30,100,300,1000,3000,8000],[.13,.18,.6,1.5,5,10,18])
     for s,dm in((160.,WIDE-300),(80.,7000),(40.,4000),(20.,2000),(10.,900),(5.,300),(2.5,110)):
-        c=lat(s,dm);have=np.sort(KEY(pts));k=KEY(c);i=np.searchsorted(have,k).clip(0,len(have)-1);c=c[have[i]!=k];S=Surf(pts);g=ground(c[:,0],c[:,1]);d,_=RT.query(c);e=np.abs(S(z,c)[0]-g);w=~(e<=tol(d));pts=np.r_[pts,c[w]];z=np.r_[z,g[w]]
+        c=lat(s,dm);c=c[SM.ok(c)] if UNB else c;have=np.sort(KEY(pts));k=KEY(c);i=np.searchsorted(have,k).clip(0,len(have)-1);c=c[have[i]!=k];S=Surf(pts);g=ground(c[:,0],c[:,1]);d,_=RT.query(c);e=np.abs(S(z,c)[0]-g);w=~(e<=tol(d));pts=np.r_[pts,c[w]];z=np.r_[z,g[w]]
         print(s,len(c),int(w.sum()),len(pts),round(time.time()-t0,1),flush=True)
     import bores as BO                    # tunnel mouths: a row of points just outside at road level, a row just inside on top of the tunnel
     for b in BO.HERE:
@@ -63,6 +85,7 @@ def build():
         v=~(S.__class__(pts)(z,RS[:,:2])[0]<=RS[:,2]-.06);q=RS[v];c=np.unique(np.concatenate([np.floor(q[:,:2]/2.5)*2.5+np.array(o)*2.5 for o in((0,0),(1,0),(0,1),(1,1))]),axis=0) if len(q) else np.zeros((0,2))
         have=np.sort(KEY(pts))
         if len(c):k=KEY(c);c=c[have[np.searchsorted(have,k).clip(0,len(have)-1)]!=k]
+        if UNB:c=c[SM.ok(c)]
         print('poke-through samples',int(v.sum()),'of',len(RS),'adding',len(c),flush=True)
         if len(c)<30:break
         pts=np.r_[pts,c];z=np.r_[z,ground(c[:,0],c[:,1])]
@@ -73,11 +96,11 @@ def build():
         if not w.any():break
         low=np.zeros(len(z))
         for q in range(3):np.maximum.at(low,tri[f[w],q],o[w]+.01)
-        z=z-low
+        low[:ns]=0;z=z-low
     t=tri.astype(np.int64);a,b,c=(pts[t[:,i]] for i in range(3));cr=(b[:,0]-a[:,0])*(c[:,1]-a[:,1])-(b[:,1]-a[:,1])*(c[:,0]-a[:,0]);t[cr<0]=t[cr<0][:,::-1];m=(a+b+c)/3
     t=t[(np.abs(cr)>1e-6)&(RT.query(m)[0]<WIDE)];P=np.c_[pts,z]
     n=np.cross(P[t[:,1]]-P[t[:,0]],P[t[:,2]]-P[t[:,0]]);N=np.zeros_like(P)
     for i in range(3):np.add.at(N,t[:,i],n)
     N/=np.maximum(1e-9,np.linalg.norm(N,axis=1))[:,None];print('tris',len(t),'verts',len(P),round(time.time()-t0,1))
-    np.savez(W+'terrain.npz',P=P,N=N,t=t.astype(np.int32),full=tri)
+    np.savez(W+('terrain_u.npz' if UNB else 'terrain.npz'),P=P,N=N,t=t.astype(np.int32),full=tri)
 if __name__=='__main__':build()

@@ -28,6 +28,12 @@ def at(c,s,lat,dh=0):
         return np.array([lp(c,'x',s)+nx/l*lat,lp(c,'y',s)+ny/l*lat,lp(c,'h',s)+lp(c,'cf',s)*lat+dh])
     nx,ny=lp(c,'nx',s),lp(c,'ny',s);l=np.hypot(nx,ny)
     return np.stack([lp(c,'x',s)+nx/l*lat,lp(c,'y',s)+ny/l*lat,lp(c,'h',s)+lp(c,'cf',s)*lat+dh],-1)
+UNB=bool(os.environ.get('UNB'))                      # building for the unbroken drive: ground ends exactly on the seam lines
+def seams():                           # (point, direction north along the road, side kept: -1 before the line, 1 after it)
+    out=[];nb=chains[0]
+    for s,side in(([(S1,-1)] if RID<len(REGIONS) else [])+([(S0,1)] if RID>1 else [])):
+        d=at(nb,s+30,0.)[:2]-at(nb,s-30,0.)[:2];out.append((at(nb,s,0.)[:2],d/np.hypot(*d),side))
+    return out
 length=lambda c:(c['n']-1)*c['st']
 # underground lengths: (chain, from, to, kind) ; kind 0 rock tunnel, 1 planted arch, 2 NorthConnex
 BORES=[(b[0],b[1],b[2],b[3]) for b in I['bores']]+[(w['c'],w['tun'][0],w['tun'][1],2) for w in I['walls']]
