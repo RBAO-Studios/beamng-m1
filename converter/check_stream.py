@@ -15,7 +15,7 @@ A=solid({'M1_road','M1_barriers','M1_side'});G=solid({'M1_road','M1_barriers','M
 I,J=R(A),R(G)
 for nme,ci,a,b in(('NB',0,S0+8,S1-8),('SB',1,SB0+8,SB1-8)):
     c=chains[ci];s=np.arange(a,b,5.)
-    for l in(-35,-25,-15,0,15,25,35):
+    for l in(-400,-150,-35,-15,0,15,35,150,400):
         q=at(c,s,l);q[:,2]+=150;dn=np.tile([0,0,-1.],(len(q),1));h=[]
         for M,X in((A,I),(G,J)):
             t=X.intersects_first(q,dn);T=M.triangles[np.maximum(t,0)];n=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);z=T[:,0,2]-((q[:,:2]-T[:,0,:2])*n[:,:2]).sum(1)/n[:,2];h.append(np.where(t<0,np.nan,z))

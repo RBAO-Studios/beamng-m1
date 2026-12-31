@@ -3,7 +3,7 @@ from common import *
 from dae import Mesh,write
 from collections import defaultdict
 from scipy.spatial import cKDTree
-STRIP=40.                                               # metres of solid ground each side of the carriageway centres while loading in pieces
+CUT=128                                                 # metres: size of the solid ground pieces used while loading in pieces
 import terrain as TR
 LV='m1_hawkesbury_test';ROOT,PART=sys.argv[1:3];BASE=f'{ROOT}/levels/{LV}';SH=f'{BASE}/art/shapes/m1v2';os.makedirs(SH,exist_ok=True)
 CS=512.;cell=lambda x,y:(int(np.floor(x/CS)),int(np.floor(y/CS)));cen=lambda k:np.array([(k[0]+.5)*CS,(k[1]+.5)*CS,0.])
@@ -68,13 +68,15 @@ def ground_part():
     for i in np.where(near)[0]:g[cell(*ct[i,:2])].append(i)
     for k,ix in g.items():
         ix=np.array(ix);emit(f'ground_{k[0]}_{k[1]}'.replace('-','m'),'M1_ground',k,[('ground_a2',ground_piece(ix,cen(k),False))],'Visible Mesh Final')
-    # solid strip beside the road, used only while the level loads in pieces: solid ground costs time by its area
-    e=np.zeros(len(t),bool);w=np.where(near&(dr<150))[0];K=cKDTree(TR.road_samples()[:,:2]);Q=np.stack([ct,A,B,C,(A+B)/2,(B+C)/2,(C+A)/2])[:,w,:2];e[w]=(TR.RT.query(Q)[0].min(0)<STRIP)|((dr[w]<80)&(K.query(Q)[0].min(0)<12));g=defaultdict(list)
-    for i in np.where(e)[0]:g[cell(*ct[i,:2])].append(i)
-    ar=np.linalg.norm(np.cross(B-A,C-A),axis=1)/2;stats['strip m2']=int(ar[e].sum())
-    for k,ix in g.items():
-        ix=np.array(ix);o=cen(k);v,tt,_m=ground_piece(ix,o,False);p=v[tt[0]].copy();p[:,2]-=3;p[1:,:2]=p[:1,:2]+[[.1,0],[0,.1]];p[:,2]=p[0,2]   # a hidden scrap of visible mesh, because a shape needs one
-        emit(f'side_{k[0]}_{k[1]}'.replace('-','m'),'M1_side',k,[('side_a2',(p,np.array([[0,1,2]]),np.array(['m1_rock']))),('Colmesh-1',(v,tt,_m))],'Collision Mesh',False)
+    # solid ground for loading in pieces: the game's collision rebuild is slow for big meshes, so these are small
+    g=defaultdict(list)
+    for i in np.where(near)[0]:g[(CUT,*np.floor(ct[i,:2]/CUT).astype(int))].append(i)
+    for k in [k for k in g if len(g[k])>1500]:
+        for i in g.pop(k):g[(CUT//2,*np.floor(ct[i,:2]/(CUT//2)).astype(int))].append(i)
+    for (sz,a,b),ix in g.items():
+        ix=np.array(ix);o=np.array([(a+.5)*sz,(b+.5)*sz,0]);v,tt,_m=ground_piece(ix,o,False);p=v[tt[0]].copy();p[:,2]-=3;p[1:,:2]=p[:1,:2]+[[.1,0],[0,.1]];p[:,2]=p[0,2]   # a hidden scrap of visible mesh, because a shape needs one
+        v[:,6:]=0;emit(f'side_{sz}_{a}_{b}'.replace('-','m'),'M1_side',o,[('side_a2',(p,np.array([[0,1,2]]),np.array(['m1_rock']))),('Colmesh-1',(v,tt,_m))],'Collision Mesh',False,True)
+    print('largest solid piece',max(map(len,g.values())))
     # simple stand-in for each ground piece that is not loaded
     q=32.;cc=np.stack(np.meshgrid(np.arange(-2048+q/2,2048,q),np.arange(-6144+q/2,6144,q)),-1).reshape(-1,2);d,_=TR.RT.query(cc);cc=cc[d<900];g=defaultdict(list);have={cell(*ct[i,:2]) for i in np.where(near)[0]}
     for c in cc:g[cell(*c)].append(c)

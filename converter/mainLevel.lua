@@ -6,12 +6,13 @@ local M = {}
 local DATA = '/levels/m1_hawkesbury_test/m1_test.json'
 local REPORT = '/m1_test_report.json'
 -- Piece loading. Distances in metres to the centre of a piece: made, removed, and must be solid by.
--- The full ground is never solid here, because that froze the game; a strip beside the road (M1_side) is.
+-- The visible ground is never solid here, because big solid pieces freeze the game. The same ground in small
+-- pieces (M1_side) is solid instead.
 local RANGE = {
   M1_road     = { make = 2000, drop = 2300, solid = 650 },
   M1_barriers = { make = 2000, drop = 2300, solid = 650 },
   M1_ground   = { make = 2000, drop = 2300 },
-  M1_side     = { make = 850, drop = 1100, solid = 650 },
+  M1_side     = { make = 800, drop = 1000, solid = 400 },
 }
 
 local data, report
@@ -229,11 +230,12 @@ local function guard(veh, dt)
     end
     return
   end
-  -- Past the solid strip there is nothing to stand on: bring the car back to the last good place.
-  if castRayStatic(vec3(pos.x, pos.y, pos.z + 1), vec3(0, 0, -1), 300) < 299 then
+  -- With nothing to stand on, bring the car back to the last good place. A hidden floor at height 0 does not count.
+  local under = castRayStatic(vec3(pos.x, pos.y, pos.z + 1), vec3(0, 0, -1), 300)
+  if under < 30 and pos.z + 1 - under > 0.5 then
     stream.falling = 0
     stream.goodAge = (stream.goodAge or 9) + dt
-    if stream.goodAge > 1 then
+    if stream.goodAge > 1 and under < 3 then
       stream.goodAge = 0
       stream.good = stream.nextGood
       stream.nextGood = { pos = vec3(pos.x, pos.y, pos.z + 0.3), dir = veh:getDirectionVector() }

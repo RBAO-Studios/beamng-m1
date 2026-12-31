@@ -26,7 +26,7 @@ def sync():
 ev=[];G.py_made=lambda n:ev.append((len(ev),1,n));G.py_del=lambda n:ev.append((len(ev),0,n))
 near=lambda g,d:{p['name'] for p in D['pieces'] if p['group']==g and ((p['pos'][0]-st['p'][0])**2+(p['pos'][1]-st['p'][1])**2)**.5<d}
 def need():
-    sync();miss=[n for g in('M1_road','M1_barriers','M1_side') for n in near(g,640)-live];assert not miss,miss
+    sync();miss=[n for g,d in(('M1_road',640),('M1_barriers',640),('M1_side',390)) for n in near(g,d)-live];assert not miss,miss
     assert not {n[7:] for n in live if n[:7]=='ground_'}&{n[4:] for n in live if n[:4]=='low_'}
 M.onClientStartMission();
 def go(sec,v,path=None,chk=False):
@@ -42,5 +42,5 @@ def path(t):
     f=min(len(nb)-1.001,t*30.5/25);i=int(f);return [nb[i][k]+(nb[i+1][k]-nb[i][k])*(f-i) for k in range(3)]
 st['p']=nb[0][:3];go(2,0);go(320,30.5,path,True);go(3,0);x=saved['r']['drives'][-1];print(x);print('made, removed',n0,'rebuilds',st['reb']-r0,'present',len(live));assert x['streaming'] and x['rescues']==0
 tl0=st['tele'];st['p']=nb[0][:3];go(.1,0);need();st['p']=[st['p'][0],st['p'][1],st['p'][2]-3];go(1,0);assert st['tele']==tl0+1;print('jump ok')
-st['p']=nb[0][:3];go(4,0);st['ray']=300;go(1.2,0);assert st['tele']==tl0+2;st['ray']=2.003;print('rescue ok')
+st['p']=nb[0][:3];go(4,0);st['ray']=st['p'][2]+1;go(1.2,0);assert st['tele']==tl0+2;st['ray']=2.003;print('rescue ok')
 M.streamTest(False);sync();assert live==full,(live^full);M.onClientEndMission();M.onUpdate(.1);assert max(q['topSpeedKmh'] for q in saved['r']['drives'])<120;print('lua ok')
