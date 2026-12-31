@@ -1,0 +1,14 @@
+Builds the M1 as 8 BeamNG levels of about 64 km each (Wahroonga to Coffs Harbour), from the three.js model.
+
+1. Get the model's files (all of data/ and js/) into SRC, then: node ext.js SRC data
+2. python3 sign_tex.py SRC           sign faces (needs PW=<path to playwright/index.js>)
+3. TERRAIN=1 sh region.sh N          builds section N into out/levels, checks it, and zips it into zips/
+   Settings: NOTEX=1 keeps the ground pictures, PARTS="road sign" builds only those parts.
+4. python3 pack.py out zips shared   the pictures every section uses (m1_shared.zip)
+5. sh publish.sh 0N zips/m1_0N_*.zip pushes the zips to the branch build-0N (no history is kept there)
+
+Mods folder: m1_shared.zip plus the two zips of each section.
+regions.json holds the cuts and titles (edited by hand after mkregions.py: do not run that again).
+Map frame: +proj=tmerc +lat_0=-33.62 +lon_0=151.155 +k=1 +datum=WGS84, in metres, then minus the section's centre c.
+view/ and look.py draw quick previews without the game.
+Data credits: Overture Maps / OpenStreetMap (rest areas, buildings), Meta/WRI canopy heights (trees, CC BY 4.0).
