@@ -261,8 +261,10 @@ def barrier_part():
             if ty in(0,3):
                 for s in np.arange(np.ceil((S[i]-a)/4-1e-6)*4+a,S[i+1]-1e-6,4.):
                     tt=(s-S[i])/(S[i+1]-S[i]);q=at(c,s,LA[i]+(LA[i+1]-LA[i])*tt+(side*.12 if ty==0 else 0));k=cell(*q[:2]);ux,uy=lp(c,'nx',s),lp(c,'ny',s);box(HI[k],q[0],q[1],q[2]-.5,q[2]+(.72 if ty==0 else .92),ux,uy,.06,.05,'m1_steel' if ty==0 else 'm1_post')
+    again=set()
     for c,s in [(c,x) for c,a,b in TR.NEAR[:2] for x in(a+1.5,b-1.5)]+BO.ends():                    # wall across each carriageway where the section stops
         A,B=(at(c,s,x) for x in(-float(lp(c,'L',s)+lp(c,'sl',s)),float(lp(c,'R',s)+lp(c,'sr',s))));m=(A+B)/2;u=(B-A)[:2]/np.hypot(*(B-A)[:2]);k=cell(*m[:2])
+        if UNB and any(np.hypot(*(m[:2]-p_))<1500 for p_,_d,_s in seams()):again.add(k);continue   # the unbroken road goes on here: no wall, and only these pieces are written again
         for M in(HI[k],LO[k],COL[k]):box(M,m[0],m[1],m[2]-.5,m[2]+1.1,u[0],u[1],np.hypot(*(B-A)[:2])/2,.3,'m1_concrete')
     for ci,s0,s1,*tall in I['bridges']:
         if ci not in rng or s1<rng[ci][0] or s0>rng[ci][1]:continue
@@ -294,6 +296,7 @@ def barrier_part():
         if k not in HI:HI[k]=LO[k]
         h,l,cc=(M[k].done(cen(k)) if k in M else None for M in(HI,LO,COL))
         ms=[(f'barrier_a{rnd(radius(h[0]),260+radius(h[0]))}',h)]+([('barrier_a2',l)] if l else [])+([('Colmesh-1',cc)] if cc else [])
+        if UNB and k not in again:continue
         emit(f'barrier_{k[0]}_{k[1]}'.replace('-','m'),'M1_barriers',k,ms,'Collision Mesh' if cc else 'None')
 def sign_part():
     # ---------------------------------------------------------------- signs: faces from sign_tex.py, posts and heights as in the three.js model

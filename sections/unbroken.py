@@ -19,6 +19,7 @@ for n,j in enumerate(SEC,1):
             if o['name']=='water':kk,r='far',99999.
             else:kk=('far' if o['group']=='M1_far' else k);r=2048. if kk=='far' else 256.
             p=f"/levels/m1_unbroken/art/shapes/r{j}/{o['name']}.dae" if part=='ground' else f"/levels/{lv(j)}/art/shapes/{o['name']}.dae"
+            if os.path.exists(f"{B}/art/shapes/r{j}/{o['name']}.dae"):p=f"/levels/m1_unbroken/art/shapes/r{j}/{o['name']}.dae"   # changed near a join
             if kk=='ground':q=re.match(r'ground_(\d+)',o['name']);r=float(q.group(1))/2
             idx['pieces'].append(dict(f=p,k=kk,s=n,x=o['pos'][0],y=o['pos'][1],r=r,**({} if o['coll']=='None' else dict(c=o['coll']))))
     M.update(json.load(open(src+'/art/m1.materials.json')));plants.update(json.load(open(src+'/art/plants.materials.json')))
