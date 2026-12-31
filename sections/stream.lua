@@ -20,6 +20,21 @@ M.trees = nil                           -- the forest part, see below
 
 local function stat(name, v) local s = M.stats[name] or { n = 0, sum = 0, max = 0 }; M.stats[name] = s; s.n = s.n + 1; s.sum = s.sum + v; s.max = math.max(s.max, v) end
 
+-- The picture trees shine a little, which fills the hard shadows they throw on each other. It has to follow the daylight.
+local GLOW, glow = 20000, 1
+local function daylight()
+  local tod = core_environment and core_environment.getTimeOfDay and core_environment.getTimeOfDay()
+  if not tod or not tod.time then return end
+  local f = math.max(0, math.min(1, math.cos(tod.time * 2 * math.pi) * 2.5))     -- 0 is noon, 0.5 midnight
+  if math.abs(f - glow) < 0.12 and not (f == 0 and glow > 0) and not (f == 1 and glow < 1) then return end
+  local m = scenetree.findObject('m1_treecards')
+  if not m then return end
+  m:setField('emissiveIntensityNits', 0, tostring(math.max(1, GLOW * f)))
+  m:flush()
+  m:reload()
+  glow = f
+end
+
 -- Offset to add to a position in frame a to get it in frame b.
 local function between(a, b)
   local p, q = index.sections[a].c, index.sections[b].c
@@ -264,21 +279,6 @@ local function update(dtReal)
     end
     if need then rebuild() end
   end
-end
-
--- The picture trees shine a little, which fills the hard shadows they throw on each other. It has to follow the daylight.
-local GLOW, glow = 20000, 1
-local function daylight()
-  local tod = core_environment and core_environment.getTimeOfDay and core_environment.getTimeOfDay()
-  if not tod or not tod.time then return end
-  local f = math.max(0, math.min(1, math.cos(tod.time * 2 * math.pi) * 2.5))     -- 0 is noon, 0.5 midnight
-  if math.abs(f - glow) < 0.12 and not (f == 0 and glow > 0) and not (f == 1 and glow < 1) then return end
-  local m = scenetree.findObject('m1_treecards')
-  if not m then return end
-  m:setField('emissiveIntensityNits', 0, tostring(math.max(1, GLOW * f)))
-  m:flush()
-  m:reload()
-  glow = f
 end
 
 -- An error stops the streaming with a message; it must not come back every frame and hold the game.
