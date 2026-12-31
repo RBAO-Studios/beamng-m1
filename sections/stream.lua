@@ -20,19 +20,28 @@ M.trees = nil                           -- the forest part, see below
 
 local function stat(name, v) local s = M.stats[name] or { n = 0, sum = 0, max = 0 }; M.stats[name] = s; s.n = s.n + 1; s.sum = s.sum + v; s.max = math.max(s.max, v) end
 
--- The picture trees shine a little, which fills the hard shadows they throw on each other. It has to follow the daylight.
-local GLOW, glow = 20000, 1
+-- The picture trees shine a little, which fills the hard shadows they throw on each other. It has to follow the sun:
+-- height of the sun in degrees and brightness, as matched by eye in the game.
+local GLOW = { { -12, 1 }, { -7.7, 10 }, { -3.5, 30 }, { 1, 800 }, { 3, 6000 }, { 6, 20000 } }
+local glow = 20000
 local function daylight()
-  local tod = core_environment and core_environment.getTimeOfDay and core_environment.getTimeOfDay()
-  if not tod or not tod.time then return end
-  local f = math.max(0, math.min(1, math.cos(tod.time * 2 * math.pi) * 2.5))     -- 0 is noon, 0.5 midnight
-  if math.abs(f - glow) < 0.12 and not (f == 0 and glow > 0) and not (f == 1 and glow < 1) then return end
+  local sky = scenetree.findObject('sunsky')
+  local e = sky and tonumber(sky:getField('elevation', 0))
+  if not e then return end
+  if e > 90 then e = 180 - e end
+  local want = e <= GLOW[1][1] and GLOW[1][2] or GLOW[#GLOW][2]
+  for i = 1, #GLOW - 1 do
+    local p, q = GLOW[i], GLOW[i + 1]
+    if e > p[1] and e < q[1] then want = math.exp(math.log(p[2]) + (math.log(q[2]) - math.log(p[2])) * (e - p[1]) / (q[1] - p[1])) end
+  end
+  local r = want / glow
+  if r > 0.75 and r < 1.33 and not (want == 20000 and glow < 20000) then return end
   local m = scenetree.findObject('m1_treecards')
   if not m then return end
-  m:setField('emissiveIntensityNits', 0, tostring(math.max(1, GLOW * f)))
+  m:setField('emissiveIntensityNits', 0, string.format('%.0f', want))
   m:flush()
   m:reload()
-  glow = f
+  glow = want
 end
 
 -- Offset to add to a position in frame a to get it in frame b.
@@ -223,7 +232,7 @@ end
 function M.start(i)
   index = i
   sets, frame, clock, timer, M.stats, M.shifts, M.last, M.hold, M.quiet = {}, nil, 0, nil, {}, 0, nil, nil, nil
-  glow = 1
+  glow = 20000
   homes = {}
 end
 
