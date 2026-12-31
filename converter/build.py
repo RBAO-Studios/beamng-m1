@@ -265,11 +265,13 @@ def sign_part():
         else:
             big=w>2.2;tall=1.7 if big else 1.6;lat=1.35+w/2
             while lat>w/2-.5 and max(g1(*(p+n*lat)),g1(*(p+n*(lat+w*.45))))>H+tall-.2:lat-=.25
-            c=p+n*lat;gm=max(g1(*c),g1(*(c+n*w*.4)));bot=min(max(H+(1.7 if big else .75 if s['k'].startswith('chev') else 1.6),gm+.5),H+2.6)
+            deep=H-g1(*(p+n*lat))>3
+            if deep:lat=w/2+.1                       # over a drop: the post is fixed to the edge of the bridge
+            c=p+n*lat;gm=max(g1(*(c+n*w*q)) for q in(-.5,-.25,0,.25,.5));bot=min(max(H+(1.7 if big else .75 if s['k'].startswith('chev') else 1.6),gm+.4),H+4.2)
             if lat<w/2:bot=max(bot,H+2.4)
             d=t if s['r'] else -t;m=1 if w<1.3 else 2 if w<3.6 else 3;r=.085 if big else .035
             for i in range(m):
-                q=c+n*(0 if m==1 else (i/(m-1)-.5)*w*.66)-d*(.02+r);z0=min(g1(*q),H)-.6
+                q=c+n*(0 if m==1 else (i/(m-1)-.5)*w*.66)-d*(.02+r);z0=H-.75 if deep else min(g1(*q),H)-.6
                 for M in(V[key],COL[key]):box(M,*q,z0,bot+h*.92,1,0,r,r,'m1_post' if not big else 'm1_steel')
         d=d/np.hypot(*d);R=np.array([-d[1],d[0]]);at3=lambda u,v,o:[*(c+R*(u-.5)*w+d*o),bot+(1-v)*h]     # u,v: picture position from the top left
         for poly in f['polys']:

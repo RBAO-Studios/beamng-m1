@@ -10,6 +10,14 @@ for s in json.load(open(IDX))['signs']:
     if RT.query([s['x']-CX,s['y']-CY])[0]>400:continue
     if any(q['x']==s['x'] and q['y']==s['y'] for q in S):print('two signs in one place, kept the first; dropped',s['k'],s['s']);continue
     S.append(s)
+def dds(fn,im):                          # DXT1 with every smaller size, so the game has nothing to convert
+    import io,struct
+    w,h=im.size;W,H=w,h;body=b'';k=0;head=None
+    while True:
+        f=io.BytesIO();im.resize((max(4,w),max(4,h)),Image.BOX).save(f,'DDS',pixel_format='DXT1');b=f.getvalue();head=head or bytearray(b[:128]);body+=b[128:128+max(1,(w+3)//4)*max(1,(h+3)//4)*8];k+=1
+        if w==h==1:break
+        w,h=max(1,w//2),max(1,h//2)
+    struct.pack_into('<I',head,8,0xA1007);struct.pack_into('<I',head,20,W*H//2);struct.pack_into('<I',head,28,k);struct.pack_into('<I',head,108,0x401008);open(fn,'wb').write(bytes(head)+body)
 U=[]
 for s in S:
     k={a:s[a] for a in('k','t') if s.get(a) is not None}
@@ -31,5 +39,5 @@ for i,f in enumerate(json.load(open('signs/faces.json'))):
         polys.append((p/[W,H]).tolist())
     ix=nd.distance_transform_edt(~op,return_distances=False,return_indices=True);rgb=a[...,:3][tuple(ix)].astype(np.uint8)       # no see-through pixels
     p2=lambda v:int(min(1024,2**np.ceil(np.log2(v))));m='m1_sign_'+f['k'].lower()+('_'+''.join(c for c in str(f['t']).lower() if c.isalnum())[:20] if f.get('t') else '')
-    Image.fromarray(rgb).resize((p2(W),p2(H)),Image.LANCZOS).save(f'signs/tex/{m}_b.color.png');out.append(dict(f,mat=m,polys=polys))
+    dds(f'signs/tex/{m}_b.color.dds',Image.fromarray(rgb).resize((p2(W),p2(H)),Image.LANCZOS));out.append(dict(f,mat=m,polys=polys))
 assert len({o['mat'] for o in out})==len(out);json.dump(out,open('signs/shapes.json','w'));print(len(S),'signs',len(out),'faces',sum(len(o['polys']) for o in out),'plates')
