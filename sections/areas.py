@@ -1,6 +1,6 @@
 """Rest areas and service centres of the region: the paving (shape, heights, mesh). Layout from OpenStreetMap through Overture Maps (poi/sites.json)."""
 from common import *
-import shapely
+import shapely,shapely.ops
 from shapely.geometry import Polygon,LineString,box
 from shapely.ops import unary_union
 from scipy.spatial import cKDTree
@@ -27,15 +27,25 @@ def build(s):
     for c in chains:
         d=np.hypot(c['x']-c0[0],c['y']-c0[1]);w=np.where(d<R_)[0]
         if len(w)>1:near.append((c,w[0]*c['st'],w[-1]*c['st']))
-    roads=unary_union([p for c,a,b in near for p in strip(c,a,b,.2)]);main=unary_union([p for c,a,b in near if c['id']<2 for p in strip(c,a,b,-2.)])
+    roads=unary_union([p for c,a,b in near for p in strip(c,a,b,.2)]);s['rd']=roads;main=unary_union([p for c,a,b in near if c['id']<2 for p in strip(c,a,b,-2.)])
     Q=[Polygon(np.array(p)-OFF).buffer(0) for p in s['parking'] if len(p)>2];s['bays']=Q
-    L=[LineString(np.array(r['p'])-OFF).buffer(HALF.get(r['k'],3.3),join_style=1,cap_style=1) for r in s['roads'] if len(r['p'])>1]
-    P=unary_union(Q+L)
-    if P.is_empty:s['poly']=P;s['pts']=np.zeros((0,3));return s
-    P=P.buffer(1.5,join_style=1).buffer(-1.5,join_style=1)
-    if s['toilets'] or True:P=P.difference(unary_union([Polygon(np.array(b)-OFF).buffer(.4) for b in s['walls']])) if s['walls'] else P
-    P=P.difference(roads);P=shapely.simplify(P.buffer(-.25).buffer(.25),.06)     # no slivers beside the existing roads
-    P=unary_union([g for g in getattr(P,'geoms',[P]) if g.area>40]);s['poly']=P
+    lines=[(LineString(np.array(r['p'])-OFF),HALF.get(r['k'],3.3)) for r in s['roads'] if len(r['p'])>1];core=unary_union(Q+[Polygon(np.array(b)-OFF) if len(b)>2 else shapely.Point(np.array(b[0])-OFF) for b in s['toilets'] if len(b)]) if Q or s['toilets'] else shapely.Point(c0);walls=unary_union([Polygon(np.array(b)-OFF).buffer(.4) for b in s['walls']]) if s['walls'] else None;core=core if s['kind']=='rest' and sum(q.area for q in Q)>300 else unary_union([core,shapely.Point(c0).buffer(90 if s['kind']=='rest' else 190)]);s['core']=core
+    def shape(reach):                      # paving with the roads up to 'reach' metres from the parking, and where it joins existing roads
+        zone=core.buffer(reach);L=[g.buffer(h,join_style=1,cap_style=1) for l,h in lines for g in getattr(l.intersection(zone),'geoms',[l.intersection(zone)]) if g.length>3]
+        P=unary_union(Q+L).buffer(1.5,join_style=1).buffer(-1.5,join_style=1)
+        if walls is not None:P=P.difference(walls)
+        P=P.difference(roads);P=shapely.simplify(P.buffer(-.25).buffer(.25),.06)     # no slivers beside the existing roads
+        P=unary_union([g for g in getattr(P,'geoms',[P]) if g.area>40 and g.distance(core)<60]);j=P.buffer(.6).intersection(roads.boundary).buffer(12) if not P.is_empty else P;return P,len([g for g in getattr(j,'geoms',[j]) if not g.is_empty])
+    full=shape(900)[1]
+    for reach in(110,170,250,900):
+        P,n=shape(reach)
+        if n>=min(2,full):break
+    if not n and not P.is_empty:           # the map shows no way in: lead both ends of the strip to the road
+        e=np.concatenate([np.array(g.exterior.coords) for g in getattr(P,'geoms',[P])]);u=np.linalg.svd(e-e.mean(0),full_matrices=False)[2][0];t_=(e-e.mean(0))@u
+        for i,sg in((t_.argmin(),-1),(t_.argmax(),1)):
+            q=e[i]-u*sg*4;o=np.array(shapely.ops.nearest_points(roads,shapely.Point(q+u*sg*75))[0].coords[0]);v=(o-q)/np.hypot(*(o-q));lines.append((LineString([q-u*sg*10,q,o+v*2]),2.6))
+        P,n=shape(250)
+    s['reach'],s['joins']=reach,(n,full);s['poly']=P
     if P.is_empty:s['pts']=np.zeros((0,3));return s
     x0,y0=np.floor(np.array(P.bounds[:2])/G)-2;x1,y1=np.ceil(np.array(P.bounds[2:])/G)+2;nx,ny=int(x1-x0+1),int(y1-y0+1);X,Y=np.meshgrid((x0+np.arange(nx))*G,(y0+np.arange(ny))*G);pt=np.c_[X.ravel(),Y.ravel()]
     from scipy.ndimage import gaussian_filter,distance_transform_edt,label

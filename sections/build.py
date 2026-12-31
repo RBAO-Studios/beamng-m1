@@ -482,7 +482,7 @@ def town_part():
                 v=e[i+1]-e[i];L=np.hypot(*v)
                 if L<12:continue
                 q=(e[i]+e[i+1])/2;nn=np.array([v[1],-v[0]])/L;nn=-nn if shapely.contains_xy(P,*(q+nn*.4)) else nn;q=q+nn*1.2
-                if s['tilt'](q[None])[0][0]<2.5 or shapely.contains_xy(P,*q):continue
+                if s['core'].distance(shapely.Point(q))>30 or s['tilt'](q[None])[0][0]<2.5 or shapely.contains_xy(P,*q):continue
                 z=float(ground(np.array([q[0]]),np.array([q[1]]))[0]);k=cell(*q);a=nn
                 for M in(HI,LO):TW.block(M[k],q,a,np.array([-a[1],a[0]]),.08,.08,z-.5,z+8.5,'m1_steel')
                 TW.block(HI[k],q-a*1.1,a,np.array([-a[1],a[0]]),1.2,.12,z+8.4,z+8.52,'m1_steel');TW.block(COL[k],q,a,np.array([-a[1],a[0]]),.1,.1,z-.5,z+3,'m1_steel');stats['site lights']+=1
