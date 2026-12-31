@@ -3,7 +3,7 @@
 -- items while the game runs crashed it (0.41), moving them is what the game itself does (core/dynamicProps).
 local T = {}
 local DIR = '/levels/m1_unbroken/trees/'
-local MAKE, OFF = 1700, 2100
+local MAKE, OFF = 550, 800         -- further out stand pictures
 local DEEP = -3000
 T.PER = 40                              -- plants moved in a frame
 T.EVERY = 1                             -- plants are moved only in every so many frames, for tests

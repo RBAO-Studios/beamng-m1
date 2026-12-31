@@ -4,7 +4,8 @@
 local M = {}
 local DIR = '/levels/m1_unbroken/'
 local FAR = 2000                        -- step of the coarse search grid
-local MAKE = { ground = 9000, far = 17000, road = 7000, barrier = 3500, sign = 3000, site = 2500, town = 3500, solid = 1100 }
+local MAKE = { ground = 9000, far = 17000, road = 7000, barrier = 3500, sign = 3000, site = 2500, town = 3500, solid = 1100, trees = 4500, strip = 4500 }
+M.STRIP = 480                           -- picture trees beside the road are hidden nearer than this: the real ones stand there
 local SPARE = 700                       -- a piece goes this much later than it comes
 local SOLID, SOLIDOFF = 420, 700        -- metres to the edge of a piece: solid from here, not solid again from there
 local JOIN = 7000                       -- the next frame is prepared from this distance before the line
@@ -33,7 +34,7 @@ local function make(set, i)
   o:setField('shapeName', 0, p.f)
   o:setField('collisionType', 0, 'None')
   o:setField('decalType', 0, 'None')
-  if p.k == 'far' then o:setField('castShadows', 0, '0') end
+  if p.k == 'far' or p.k == 'trees' or p.k == 'strip' then o:setField('castShadows', 0, '0') end
   o:setPosition(vec3(p.x + dx, p.y + dy, 0))
   o.canSave = false
   o:registerObject('m1s_' .. set.frame .. '_' .. i)
@@ -46,7 +47,7 @@ local function drop(set, i)
   local o = scenetree.findObjectById(set.here[i])
   if o then o:delete() end
   if set.solid[i] then set.solid[i] = nil end
-  set.here[i] = nil
+  set.here[i], set.hid[i] = nil, nil
   set.count = set.count - 1
 end
 
@@ -59,7 +60,7 @@ local function newSet(f)
   local g = createObject('SimGroup')
   g:registerObject('m1stream_' .. f .. '_' .. math.floor(os.clock() * 1000))
   g.canSave = false
-  return { frame = f, here = {}, solid = {}, count = 0, group = g, wanted = {}, scan = 0 }
+  return { frame = f, here = {}, solid = {}, hid = {}, count = 0, group = g, wanted = {}, scan = 0 }
 end
 
 -- Looks through the pieces of the sections that can be near, and lists what is missing and what may go.
@@ -72,7 +73,16 @@ local function scan(set, x, y)
       local d = edge(p, x - dx, y - dy)
       local reach = MAKE[p.k]
       if set.here[i] then
-        if d > reach + SPARE then drop(set, i) end
+        if d > reach + SPARE then drop(set, i)
+        elseif p.k == 'strip' then
+          local m = math.sqrt((x - dx - p.x) ^ 2 + (y - dy - p.y) ^ 2)
+          local hide = m < M.STRIP + (set.hid[i] and 40 or 0)
+          if hide ~= (set.hid[i] or false) then
+            set.hid[i] = hide or nil
+            local o = scenetree.findObjectById(set.here[i])
+            if o then o.hidden = hide end
+          end
+        end
       elseif d < reach then
         n = n + 1
         list[n] = { i, d - (p.c and SOLID + 300 or 0) }
@@ -114,6 +124,7 @@ end
 local function fill(set, x, y)
   scan(set, x, y)
   for k = #set.wanted, 1, -1 do make(set, set.wanted[k][1]) end
+  scan(set, x, y)                       -- hides the picture trees beside the car
   set.wanted = {}
   if M.trees then M.trees.fill(set, x, y) end
   solidify(set, x, y, true)

@@ -1,7 +1,7 @@
-# how many plants of each kind can be needed at once: within 2.35 km of the car, twice near a join
+# how many plants of each kind can be needed at once: within 1 km of the car, twice near a join
 import json,numpy as np,sys
 from scipy.spatial import cKDTree
-def need(B,idx,PAD=2300.):
+def need(B,idx,PAD=1050.):
     S=idx['sections'];out=np.zeros(len(idx['plants']),int);P=[];K=[]
     for c in idx['cells']:
         a=np.array(open(f"{B}/trees/{c['f']}").read().split(),float).reshape(-1,6);k=np.bincount(a[:,0].astype(int)-1,minlength=len(out));o=S[c['s']-1]['c'];P.append((c['x']+o[0],c['y']+o[1]));K.append(k)

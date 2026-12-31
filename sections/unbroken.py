@@ -29,6 +29,7 @@ for n,j in enumerate(SEC,1):
         for o in json.load(open(f'{B}/{HOW}_{j}.json')):
             q=re.match(r'[a-z]+_(\d+)',o['name']);idx['pieces'].append(dict(f=f"/levels/m1_unbroken/art/shapes/r{j}/{o['name']}.dae",k='solid',s=n,x=o['pos'][0],y=o['pos'][1],r=float(q.group(1))/2,c='Collision Mesh'))
     else:print('section',j,'has no small solid tiles')
+    for o in json.load(open(f'{B}/cards_{j}.json')):idx['pieces'].append(dict(f=f"/levels/m1_unbroken/art/shapes/r{j}/{o['name']}.dae",k=o['kind'],s=n,x=o['pos'][0],y=o['pos'][1],r=o['r']))   # picture trees, see cards.py
     M.update(json.load(open(src+'/art/m1.materials.json')));plants.update(json.load(open(src+'/art/plants.materials.json')))
     for k,v in json.load(open(src+'/art/forest/managedItemData.json')).items():items.setdefault(k,v)
     g=json.load(open(W+'ground_tex.json'));u=json.load(open(W+'ground_tex_u.json'));assert all(q in g[k] for k in u for q in u[k]),'a ground picture is missing'
@@ -37,7 +38,7 @@ for n,j in enumerate(SEC,1):
     for k in('nb','sb'):paths[k].append([[round(p[0]+c[0],2),round(p[1]+c[1],2),p[2]] for p in T['path'][k]])
     if n<len(SEC):p,d=seam(j);idx['seams'].append(dict(p=p.round(3).tolist(),d=d.round(8).tolist()))
     # plants, cut at the lines
-    z=dict(np.load(W+'trees.npz'));P=z['P'];keep=np.ones(len(P),bool)
+    z=dict(np.load(W+'trees.npz'));P=z['P'];keep=np.load(W+'dm.npy')<130.   # real plants only beside the road, pictures stand further out
     for jj,sd in((j,-1),(j-1,1)):
         if jj in SEC and jj+1 in SEC:p,d=seam(jj);keep&=((P[:,:2]+c-p)@d)*sd>0
     from_=len(idx['cells'])+1;key=np.char.add(np.char.add('m1_',z['n']),np.where((z['d']<15)&(z['bush']==0),'_solid',''))[keep]
@@ -50,7 +51,8 @@ for n,j in enumerate(SEC,1):
 S=np.array([q['pos'][:2] for q in idx['spawns']]);D=np.hypot(*(S[:,None]-S[None]).transpose(2,0,1));D[np.diag_indices(len(S))]=1e9;print('start points',len(S),'closest pair',D.min().round())
 idx['paths']={k:sum(v if k=='nb' else v[::-1],[]) for k,v in paths.items()}
 from pool import need;idx['pool']=need(B,idx);print('plants kept ready',sum(idx['pool']))
-json.dump(idx,open(B+'/index.json','w'),separators=(',',':'));json.dump(M,open(B+'/art/m1.materials.json','w'),separators=(',',':'));json.dump(plants,open(B+'/art/plants.materials.json','w'))
+json.dump(idx,open(B+'/index.json','w'),separators=(',',':'));M['m1_treecards']={'name':'m1_treecards','mapTo':'m1_treecards','class':'Material','version':1.5,'persistentId':str(uuid.uuid5(uuid.UUID('6f1d7d1e-3b0c-4c53-9a77-0d1a5c0b7e10'),'treecards')),'Stages':[dict(baseColorMap='/levels/m1_unbroken/art/textures/m1_treecards_b.color.png',baseColorFactor=[1,1,1,1],metallicFactor=0,roughnessFactor=1),{},{},{}],'alphaTest':True,'alphaRef':115,'doubleSided':True,'castShadows':False,'materialTag0':'m1'}
+json.dump(M,open(B+'/art/m1.materials.json','w'),separators=(',',':'));json.dump(plants,open(B+'/art/plants.materials.json','w'))
 os.makedirs(B+'/art/forest',exist_ok=True);json.dump(items,open(B+'/art/forest/managedItemData.json','w'),indent=1)
 # the level itself: sky, start points, an empty forest
 pid=lambda n:str(uuid.uuid5(uuid.UUID('6f1d7d1e-3b0c-4c53-9a77-0d1a5c0b7e10'),'unbroken'+n))
