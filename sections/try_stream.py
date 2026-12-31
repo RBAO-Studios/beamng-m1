@@ -37,24 +37,21 @@ function log(a,b,c) error(c) end
 T=(loadstring or load)(TRE)()
 '''.replace('TRE','[==['+open('stream_trees.lua').read()+']==]').replace('SRC','[==['+open('stream.lua').read()+']==]'))
 S=g.S;I=json.load(open(D+'index.json'))
-near=[s for s in I['spawns'] if s['s']==1][-1]
+near=I['spawns'][0]
 g.CAR=g.vec3(*near['pos']);g.readFile=lambda p:open('out_u'+p).read();g.T.start(g.INDEX);S.trees=g.T;S.start(g.INDEX);S.onUpdate(.03)
-P=I['paths']['nb'];C=[s['c'] for s in I['sections']]
-import numpy as np
-A=np.array(P);sm=I['seams'][0];q=((A[:,:2]-sm['p'])@np.array(sm['d']));k=int(np.argmin(np.hypot(*(A[:,:2]-sm['p']).T)));print('line at path point',k,'of',len(P))
-def report(t):
-    f=S.info().frame;print(t,'frame',f,'live',g.live,'plants',g['items'],'reloads',g.reloads,{a:dict(b) for a,b in S.info().items() if str(a).startswith('set')})
-def go(seq):
-    for n,i in enumerate(seq):
-        for u in range(8):                     # 20 m in 8 frames
-            f=S.info().frame;p=np.array(P[i]);p2=np.array(P[seq[min(n+1,len(seq)-1)]]);w=p+(p2-p)*u/8
-            before=f;g.CAR=g.vec3(w[0]-C[f-1][0],w[1]-C[f-1][1],w[2]);S.onUpdate(.03)
-            if S.info().frame!=before:
-                f2=S.info().frame;e=np.hypot(g.CAR.x+C[f2-1][0]-w[0],g.CAR.y+C[f2-1][1]-w[1]);report(f'  moved {before}->{f2}, {(w[:2]-sm["p"])@np.array(sm["d"]):.0f} m past the line, error {e:.4f}')
-report('start')
-f=S.info().frame;a=k-450
-S.place(1,g.vec3(P[a][0]-C[0][0],P[a][1]-C[0][1],P[a][2]),g.vec3(0,1,0));report('placed')
-for _ in range(40):S.onUpdate(.03)
-go(list(range(a,k+450)));report('north end')
-go(list(range(k+449,k-450,-1)));report('south end')
-S.stop();print('left over',g.live,g['items'])
+import numpy as np,time
+C=[s['c'] for s in I['sections']]
+def report(t):print(t,'frame',S.info().frame,'live',g.live,'plants',g['items'],'reloads',g.reloads)
+for P,rev in((I['paths']['nb'],0),(I['paths']['sb'],1)):
+    A=np.array(P);print('from',A[0].round(),'to',A[-1].round())
+    for a,sm in list(enumerate(I['seams'],1))[::-1 if rev else 1]:
+        k=int(np.argmin(np.hypot(*(A[:,:2]-sm['p']).T)));first=a+1 if rev else a
+        lo,hi=k-420,k+80;S.place(first,g.vec3(P[lo][0]-C[first-1][0],P[lo][1]-C[first-1][1],P[lo][2]),g.vec3(0,1,0))
+        for _ in range(40):S.onUpdate(.03)
+        moves=[];w0=time.time();worst=0
+        for i in range(lo,hi):
+            for u in range(8):
+                f=S.info().frame;p=np.array(P[i]);w=p+(np.array(P[i+1])-p)*u/8;g.CAR=g.vec3(w[0]-C[f-1][0],w[1]-C[f-1][1],w[2]);t=time.perf_counter();S.onUpdate(.03);worst=max(worst,time.perf_counter()-t);f2=S.info().frame
+                if f2!=f:moves.append((f,f2,round(float((w[:2]-sm['p'])@np.array(sm['d']))),round(float(np.hypot(g.CAR.x+C[f2-1][0]-w[0],g.CAR.y+C[f2-1][1]-w[1])),4)))
+        print('SB' if rev else 'NB','join',a,'moves',moves,'live',g.live,'plants',g['items'],'mean ms',round((time.time()-w0)/((hi-lo)*8)*1000,2),'worst',round(worst*1000))
+print('error',S.error);S.stop();print('left over',g.live,g['items'])

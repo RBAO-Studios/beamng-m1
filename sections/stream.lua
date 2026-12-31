@@ -4,7 +4,7 @@
 local M = {}
 local DIR = '/levels/m1_unbroken/'
 local FAR = 2000                        -- step of the coarse search grid
-local MAKE = { ground = 9000, far = 17000, road = 7000, barrier = 3500, sign = 3000, site = 2500, town = 3500 }
+local MAKE = { ground = 9000, far = 17000, road = 7000, barrier = 3500, sign = 3000, site = 2500, town = 3500, solid = 1100 }
 local SPARE = 700                       -- a piece goes this much later than it comes
 local SOLID, SOLIDOFF = 420, 700        -- metres to the edge of a piece: solid from here, not solid again from there
 local JOIN = 7000                       -- the next frame is prepared from this distance before the line

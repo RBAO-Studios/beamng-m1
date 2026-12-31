@@ -2,7 +2,7 @@
 local T = {}
 local DIR, KEEP = '/levels/m1_unbroken/trees/', {}
 local index, forest, data, kinds
-local PER = 120                         -- plants a frame
+T.PER = 120                             -- plants a frame
 
 function T.start(i)
   index = i
@@ -69,7 +69,7 @@ function T.step(set, x, y, clock)
   if not data then return end
   set.trees = set.trees or {}
   if (clock + set.frame * 17) % 45 == 0 then look(set, x, y, 1700, 2100) end
-  local left = PER
+  local left = T.PER
   for k, c in pairs(set.trees) do
     if left <= 0 then break end
     if c.on and c.done < c.n or not c.on then

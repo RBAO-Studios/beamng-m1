@@ -7,6 +7,7 @@ OUT=sys.argv[1];SEC=[int(q) for q in sys.argv[2:]];B=f'{OUT}/levels/m1_unbroken'
 os.makedirs(B+'/art',exist_ok=True);shutil.rmtree(B+'/trees',ignore_errors=True);shutil.rmtree(B+'/main',ignore_errors=True)
 def seam(j):                               # line between section j and j+1, in the model's own frame
     s=R[j-1]['nb'][1];d=C.at(nb,s+30,0.)[:2]-C.at(nb,s-30,0.)[:2];d/=np.hypot(*d);return C.at(nb,s,0.)[:2],d
+HOW=os.environ.get('SOLID','joined')
 idx=dict(sections=[],pieces=[],seams=[],spawns=[],cells=[],plants=[]);M={};plants={};items={};paths=dict(nb=[],sb=[])
 KIND=dict(ground='ground',road='road',barrier='barrier',sign='sign',site='site',town='town')
 def box(path):                             # half the side of the square a piece covers, about its position
@@ -22,6 +23,12 @@ for n,j in enumerate(SEC,1):
             if os.path.exists(f"{B}/art/shapes/r{j}/{o['name']}.dae"):p=f"/levels/m1_unbroken/art/shapes/r{j}/{o['name']}.dae"   # changed near a join
             if kk=='ground':q=re.match(r'ground_(\d+)',o['name']);r=float(q.group(1))/2
             idx['pieces'].append(dict(f=p,k=kk,s=n,x=o['pos'][0],y=o['pos'][1],r=r,**({} if o['coll']=='None' else dict(c=o['coll']))))
+    if os.path.exists(f'{B}/{HOW}_{j}.json'):   # small tiles carry the car instead of the pieces that are drawn
+        for q in idx['pieces'][first-1:]:
+            if q['k']=='ground':q.pop('c',None)
+        for o in json.load(open(f'{B}/{HOW}_{j}.json')):
+            q=re.match(r'[a-z]+_(\d+)',o['name']);idx['pieces'].append(dict(f=f"/levels/m1_unbroken/art/shapes/r{j}/{o['name']}.dae",k='solid',s=n,x=o['pos'][0],y=o['pos'][1],r=float(q.group(1))/2,c='Collision Mesh'))
+    else:print('section',j,'has no small solid tiles')
     M.update(json.load(open(src+'/art/m1.materials.json')));plants.update(json.load(open(src+'/art/plants.materials.json')))
     for k,v in json.load(open(src+'/art/forest/managedItemData.json')).items():items.setdefault(k,v)
     g=json.load(open(W+'ground_tex.json'));u=json.load(open(W+'ground_tex_u.json'));assert all(q in g[k] for k in u for q in u[k]),'a ground picture is missing'
