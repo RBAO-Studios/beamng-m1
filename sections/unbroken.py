@@ -49,6 +49,7 @@ for n,j in enumerate(SEC,1):
     sec['cells']=[from_,len(idx['cells'])];idx['sections'].append(sec)
 S=np.array([q['pos'][:2] for q in idx['spawns']]);D=np.hypot(*(S[:,None]-S[None]).transpose(2,0,1));D[np.diag_indices(len(S))]=1e9;print('start points',len(S),'closest pair',D.min().round())
 idx['paths']={k:sum(v if k=='nb' else v[::-1],[]) for k,v in paths.items()}
+from pool import need;idx['pool']=need(B,idx);print('plants kept ready',sum(idx['pool']))
 json.dump(idx,open(B+'/index.json','w'),separators=(',',':'));json.dump(M,open(B+'/art/m1.materials.json','w'),separators=(',',':'));json.dump(plants,open(B+'/art/plants.materials.json','w'))
 os.makedirs(B+'/art/forest',exist_ok=True);json.dump(items,open(B+'/art/forest/managedItemData.json','w'),indent=1)
 # the level itself: sky, start points, an empty forest
