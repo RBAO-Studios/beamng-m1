@@ -23,15 +23,29 @@ class Tilt:                                # surface heights of the existing roa
         s.P,s.N=np.concatenate(P),np.concatenate(N);s.T=cKDTree(s.P[:,:2])
     def __call__(s,p):d,j=s.T.query(p);return d,s.P[j,2]+((p-s.P[j,:2])*s.N[j]).sum(1)
 def build(s):
-    c0=np.array(s['c'])-OFF;s['at']=c0;R_=330.;near=[]
+    c0=np.array(s['c'])-OFF;s['at']=c0;R_=700.;near=[]
     for c in chains:
         d=np.hypot(c['x']-c0[0],c['y']-c0[1]);w=np.where(d<R_)[0]
         if len(w)>1:near.append((c,w[0]*c['st'],w[-1]*c['st']))
     roads=unary_union([p for c,a,b in near for p in strip(c,a,b,.2)]);s['rd']=roads;main=unary_union([p for c,a,b in near if c['id']<2 for p in strip(c,a,b,-2.)])
     Q=[Polygon(np.array(p)-OFF).buffer(0) for p in s['parking'] if len(p)>2];s['bays']=Q
     lines=[(LineString(np.array(r['p'])-OFF),HALF.get(r['k'],3.3)) for r in s['roads'] if len(r['p'])>1];core=unary_union(Q+[Polygon(np.array(b)-OFF) if len(b)>2 else shapely.Point(np.array(b[0])-OFF) for b in s['toilets'] if len(b)]) if Q or s['toilets'] else shapely.Point(c0);walls=unary_union([Polygon(np.array(b)-OFF).buffer(.4) for b in s['walls']]) if s['walls'] else None;core=core if s['kind']=='rest' and sum(q.area for q in Q)>300 else unary_union([core,shapely.Point(c0).buffer(90 if s['kind']=='rest' else 190)]);s['core']=core
+    if s['name'] in('Nerong Waterholes','Station Creek'):        # its way in is missing between the map data and the model
+        e=np.concatenate([np.array(l.coords) for l,_ in lines]);q=e[e[:,1 if s['name'][0]=='N' else 0].argmin()];o=np.array(shapely.ops.nearest_points(roads,shapely.Point(q+([-12.,-22.] if s['name'][0]=='N' else [-60.,-25.])))[0].coords[0]);t=(o-q)/np.hypot(*(o-q));lines.append((LineString([q-t*2,q,o+t*2.5]),2.8))
+    for i,(l,hw) in enumerate(list(lines)):    # an exit lane that stops just short of the road in the map data: lead it in
+        e=np.array(l.coords)
+        for q,b in((e[0],e[1]),(e[-1],e[-2])):
+            pq=shapely.Point(q);d=roads.distance(pq)
+            if not 1.5<d<32 or pq.distance(core)>(700 if s['kind']=='rest' else 150) or any(pq.distance(o)<4 for j,(o,_) in enumerate(lines[:len(s['roads'])+9]) if j!=i) or any(pq.distance(k)<3 for k in Q):continue
+            v=(q-b)/max(1e-6,np.hypot(*(q-b)));o=np.array(shapely.ops.nearest_points(roads,shapely.Point(q+v*max(25.,2.2*d)))[0].coords[0]);t=(o-q)/max(1e-6,np.hypot(*(o-q)))
+            if t@v<.75 or np.hypot(*(o-q))>75:continue
+            lines.append((LineString([q-v*3,q,o+t*2.5]),max(hw,2.6)));s.setdefault('led',[]).append(q.round().tolist())
     def shape(reach):                      # paving with the roads up to 'reach' metres from the parking, and where it joins existing roads
-        zone=core.buffer(reach);L=[g.buffer(h,join_style=1,cap_style=1) for l,h in lines for g in getattr(l.intersection(zone),'geoms',[l.intersection(zone)]) if g.length>3]
+        zone=core.buffer(reach);L=[g.buffer(h,join_style=1,cap_style=1) for l,h in lines for g in getattr(l.intersection(zone),'geoms',[l.intersection(zone)]) if g.length>.2]
+        out=unary_union([l.difference(zone) for l,h in lines]);near_=[g for g in getattr(shapely.ops.linemerge(out) if out.geom_type=='MultiLineString' else out,'geoms',[out]) if g.length>.2]
+        for grp in getattr(unary_union([g.buffer(.5) for g in near_]),'geoms',[unary_union([g.buffer(.5) for g in near_])]) if near_ else []:   # a short way on from there to the road stays whole
+            m_=[g for g in near_ if g.intersects(grp)]
+            if sum(g.length for g in m_)<700 and grp.distance(zone)<1 and grp.distance(roads)<3.5:L+=[g.buffer(2.8,join_style=1,cap_style=1) for g in m_]
         P=unary_union(Q+L).buffer(1.5,join_style=1).buffer(-1.5,join_style=1)
         if walls is not None:P=P.difference(walls)
         P=P.difference(roads);P=shapely.simplify(P.buffer(-.25).buffer(.25),.06)     # no slivers beside the existing roads
