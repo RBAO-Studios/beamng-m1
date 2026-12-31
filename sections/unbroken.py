@@ -30,7 +30,14 @@ for n,j in enumerate(SEC,1):
             q=re.match(r'[a-z]+_(\d+)',o['name']);idx['pieces'].append(dict(f=f"/levels/m1_unbroken/art/shapes/r{j}/{o['name']}.dae",k='solid',s=n,x=o['pos'][0],y=o['pos'][1],r=float(q.group(1))/2,c='Collision Mesh'))
     else:print('section',j,'has no small solid tiles')
     for o in json.load(open(f'{B}/cards_{j}.json')):idx['pieces'].append(dict(f=f"/levels/m1_unbroken/art/shapes/r{j}/{o['name']}.dae",k=o['kind'],s=n,x=o['pos'][0],y=o['pos'][1],r=o['r']))   # picture trees, see cards.py
+    if os.path.exists(f'{B}/crops_{j}.json'):
+        for o in json.load(open(f'{B}/crops_{j}.json')):idx['pieces'].append(dict(f=f"/levels/m1_unbroken/art/shapes/r{j}/{o['name']}.dae",k=o['kind'],s=n,x=o['pos'][0],y=o['pos'][1],r=o['r']))   # farms, see crops.py
     M.update(json.load(open(src+'/art/m1.materials.json')));plants.update(json.load(open(src+'/art/plants.materials.json')))
+    if j==8:                               # plants of the green coast, see lush.py
+        plants.update(json.load(open('lush.materials.json')));base=json.load(open(src+'/art/forest/managedItemData.json'))
+        for k,f_ in json.load(open(W+'lush_shapes.json')).items():
+            for q in('','_solid') if k[:4]=='rain' else ('',):
+                it=dict(base['m1_'+('bangalow' if k[:4]=='rain' else 'shrub')+q]);it.update(name=f'm1_{k}{q}',internalName=f'm1_{k}{q}',persistentId=str(uuid.uuid5(uuid.UUID('6f1d7d1e-3b0c-4c53-9a77-0d1a5c0b7e10'),'lush'+k+q)),shapeFile=f_);items[f'm1_{k}{q}']=it
     for k,v in json.load(open(src+'/art/forest/managedItemData.json')).items():items.setdefault(k,v)
     g=json.load(open(W+'ground_tex.json'));u=json.load(open(W+'ground_tex_u.json'));assert all(q in g[k] for k in u for q in u[k]),'a ground picture is missing'
     sec=dict(c=c,title=R[j-1]['title'],first=first,last=len(idx['pieces']),number=j,level='/levels/'+lv(j));T=json.load(open(src+'/m1_test.json'))
@@ -52,6 +59,7 @@ S=np.array([q['pos'][:2] for q in idx['spawns']]);D=np.hypot(*(S[:,None]-S[None]
 idx['paths']={k:sum(v if k=='nb' else v[::-1],[]) for k,v in paths.items()}
 from pool import need;idx['pool']=need(B,idx);print('plants kept ready',sum(idx['pool']))
 json.dump(idx,open(B+'/index.json','w'),separators=(',',':'));M['m1_treecards']={'name':'m1_treecards','mapTo':'m1_treecards','class':'Material','version':1.5,'persistentId':str(uuid.uuid5(uuid.UUID('6f1d7d1e-3b0c-4c53-9a77-0d1a5c0b7e10'),'treecards')),'Stages':[dict(baseColorMap='/levels/m1_unbroken/art/textures/m1_treecards_b.color.png',baseColorFactor=[.75,.75,.75,1],emissive=True,emissiveFactor=[.35,.35,.35],emissiveMap='/levels/m1_unbroken/art/textures/m1_treecards_b.color.png',emissiveIntensityNits=20000,opacityMap='/levels/m1_unbroken/art/textures/m1_treecards_o.data.png',metallicFactor=0,roughnessFactor=1),{},{},{}],'alphaTest':True,'alphaRef':115,'castShadows':False,'materialTag0':'m1'}
+g_=json.loads(json.dumps(M['m1_treecards']).replace('m1_treecards','m1_treecards_g'));g_['persistentId']=str(uuid.uuid5(uuid.UUID('6f1d7d1e-3b0c-4c53-9a77-0d1a5c0b7e10'),'treecards_g'));M['m1_treecards_g']=g_
 json.dump(M,open(B+'/art/m1.materials.json','w'),separators=(',',':'));json.dump(plants,open(B+'/art/plants.materials.json','w'))
 os.makedirs(B+'/art/forest',exist_ok=True);json.dump(items,open(B+'/art/forest/managedItemData.json','w'),indent=1)
 # the level itself: sky, start points, an empty forest

@@ -43,6 +43,10 @@ def ground_tex(name,x0,y0,size,px):      # image row 0 = north
     t=((1-forest)*.38*ss(-.1,.3,1-sa))[...,None];col=gk*1.75*(1-t)+c3(.115,.115,.06)*(.7+.6*a2)[...,None]*t+forest[...,None]*c3(.010,.014,.004)
     q=ss(.35,.7,a2)[...,None];scrub=c3(.085,.11,.04)*(1-q)+c3(.205,.175,.095)*q;near=1-ss(40,260,d);t=(grey*.6*near)[...,None];col=col*(1-t)+scrub*t
     t=(.5*near)[...,None];col=col*(1-t)+scrub*(.75+.4*(1-forest))[...,None]*t
+    if RID==8:                           # the green coast around Coffs Harbour
+        from lush import lush
+        l=lush(N+CY);y=col.mean(-1);green=y[...,None]*(c3(.80,1.48,.44)*(1-q)+c3(1.03,1.42,.48)*q);t=(l*.68)[...,None];col=col*(1-t)+green*t
+        t=(l*.62*near*(1-forest*.6))[...,None];col=col*(1-t)+(c3(.062,.128,.026)*(1-q)+c3(.115,.165,.044)*q)*t
     col*=(.62+.76*(.5*a2+.5*rng.random((px,px))))[...,None]*(.86+.28*a1)[...,None];dds(f'{OUT}/{name}_b.color.dds',Image.fromarray((np.clip(srgb(col),0,1)*255+.5).astype(np.uint8)))
 def one(a):
     global rng

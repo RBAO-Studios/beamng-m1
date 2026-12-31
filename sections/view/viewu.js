@@ -1,0 +1,7 @@
+// node view.js jobs.json : each job {lv,objs,trees,shots:[{fn,eye,to}]}
+const {chromium}=require('/opt/node-tools/node_modules/playwright'),http=require('http'),fs=require('fs');
+const srv=http.createServer((q,r)=>{const p='/root/m1/view'+decodeURI(q.url.split('?')[0]);fs.readFile(p,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':/\.js$/.test(p)?'text/javascript':/html$/.test(p)?'text/html':/json$/.test(p)?'application/json':'application/octet-stream'});if(/\.dds$/.test(p)&&d.toString('latin1',84,88)=='DX10'){d=Buffer.concat([d.subarray(0,128),d.subarray(148)]);d.write('DXT1',84,'latin1')}r.end(q.method=='HEAD'?undefined:d)})}).listen(0,'127.0.0.1');
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+await Promise.all(JSON.parse(fs.readFileSync(process.argv[2])).map(async j=>{const p=await b.newPage({viewport:{width:1280,height:720}});p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>m.type()=='error'&&!/404/.test(m.text())&&console.log(m.text().slice(0,300)));await p.goto('http://127.0.0.1:'+srv.address().port+'/u.html');await p.waitForFunction('window.ready',{timeout:60000});await p.evaluate(([a,b,c])=>load(a,b,c),[j.lv,j.objs,j.trees]);
+ for(const s of j.shots){await p.evaluate(([a,t])=>shot(a,t),[s.eye,s.to]);await p.screenshot({path:s.fn,type:'jpeg',quality:85})}}));
+await b.close();srv.close()})();
