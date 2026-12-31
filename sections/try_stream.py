@@ -57,4 +57,14 @@ for P,rev in((I['paths']['nb'],0),(I['paths']['sb'],1)):
                 f=S.info().frame;p=np.array(P[i]);w=p+(np.array(P[i+1])-p)*u/8;g.CAR=g.vec3(w[0]-C[f-1][0],w[1]-C[f-1][1],w[2]);t=time.perf_counter();S.onUpdate(.03);worst=max(worst,time.perf_counter()-t);f2=S.info().frame
                 if f2!=f:moves.append((f,f2,round(float((w[:2]-sm['p'])@np.array(sm['d']))),round(float(np.hypot(g.CAR.x+C[f2-1][0]-w[0],g.CAR.y+C[f2-1][1]-w[1])),4)))
         print('SB' if rev else 'NB','join',a,'moves',moves,'live',g.live,'plants',g['items'],'mean ms',round((time.time()-w0)/((hi-lo)*8)*1000,2),'worst',round(worst*1000))
-print('short',g.T.stats.short,'made',g.T.stats.made);print('light changes',g.reloadsM,'error',S.error);S.stop();print('left over',g.live,g['items'])
+print('short',g.T.stats.short,'made',g.T.stats.made);# reset after a join: the car goes back to a place given in the frame before
+a=1;sm=I['seams'][0];A=np.array(I['paths']['nb']);k=int(np.argmin(np.hypot(*(A[:,:2]-sm['p']).T)))
+for home in(True,False):
+    lo=k-30;h=[A[lo][0]-C[0][0],A[lo][1]-C[0][1],A[lo][2]];S.place(1,g.vec3(*h),g.vec3(0,1,0))
+    for _ in range(40):S.onUpdate(.03)
+    for i in range(lo,k+30):
+        for u in range(8):f=S.info().frame;w=A[i]+(A[i+1]-A[i])*u/8;g.CAR=g.vec3(w[0]-C[f-1][0],w[1]-C[f-1][1],w[2]);S.onUpdate(.03)
+    was=S.info().frame;q=h if home else [A[lo+7][0]-C[0][0]+3,A[lo+7][1]-C[0][1],A[lo+7][2]];g.CAR=g.vec3(*q)
+    for _ in range(40):S.onUpdate(.03)
+    f=S.info().frame;print('reset' if home else 'recover','in frame',was,'-> frame',f,'off by',round(float(np.hypot(g.CAR.x-q[0],g.CAR.y-q[1])),2))
+print('light changes',g.reloadsM,'error',S.error);S.stop();print('left over',g.live,g['items'])

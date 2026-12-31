@@ -184,6 +184,26 @@ function M.moveCar(veh, dx, dy)
   end
 end
 
+-- The game puts a car back by numbers that belong to the frame it was in then. Finds the frame in which such a place is on the road.
+local homes = {}
+function M.whichFrame(pos)
+  for i = #homes, 1, -1 do
+    local h = homes[i]
+    if math.abs(h.x - pos.x) < 6 and math.abs(h.y - pos.y) < 6 and math.abs(h.z - pos.z) < 4 then return h.f, vec3(pos.x, pos.y, pos.z) end
+  end
+  local order = { frame }
+  for f = 1, #index.sections do if f ~= frame then order[#order + 1] = f end end
+  table.sort(order, function(a, b) return math.abs(a - frame) < math.abs(b - frame) end)
+  for _, f in ipairs(order) do
+    local c = index.sections[f].c
+    for _, side in ipairs({ 'nb', 'sb' }) do
+      for _, p in ipairs(index.paths[side]) do
+        if math.abs(p[1] - c[1] - pos.x) < 300 and math.abs(p[2] - c[2] - pos.y) < 300 and math.abs(p[3] - pos.z) < 60 then return f, vec3(pos.x, pos.y, pos.z) end
+      end
+    end
+  end
+end
+
 function M.place(f, pos, dir)           -- puts the car at a place in any section
   local veh = getPlayerVehicle(0)
   if not veh or not index then return end
@@ -194,6 +214,8 @@ function M.place(f, pos, dir)           -- puts the car at a place in any sectio
   fill(sets[f], pos.x, pos.y)
   rebuild()
   spawn.safeTeleport(veh, pos, quatFromDir(dir, vec3(0, 0, 1)))
+  homes[#homes + 1] = { f = f, x = pos.x, y = pos.y, z = pos.z }
+  if #homes > 20 then table.remove(homes, 1) end
   M.last = nil
   M.hold = { pos = pos, dir = dir, wait = 0.6 }
 end
@@ -202,6 +224,7 @@ function M.start(i)
   index = i
   sets, frame, clock, timer, M.stats, M.shifts, M.last, M.hold, M.quiet = {}, nil, 0, nil, {}, 0, nil, nil, nil
   glow = 1
+  homes = {}
 end
 
 function M.stop()
@@ -241,10 +264,16 @@ local function update(dtReal)
   end
   if M.quiet then M.quiet = M.quiet > 1 and M.quiet - 1 or nil; return end
   local v = veh:getVelocity():length()
-  if M.last and pos:distance(M.last) > 60 + v * dtReal * 3 then   -- put somewhere else in this frame
+  if M.last and pos:distance(M.last) > 60 + v * dtReal * 3 then   -- put somewhere else: reset, recover, teleport
     M.last = nil
-    fill(sets[frame], pos.x, pos.y); rebuild()
-    M.hold = { pos = vec3(pos.x, pos.y, pos.z + 0.2), dir = veh:getDirectionVector(), wait = 0.6 }
+    local f, at = M.whichFrame(pos)
+    local d = veh:getDirectionVector()
+    if f and f ~= frame then
+      M.place(f, at, d)                -- the game remembers places from before the last join
+    else
+      fill(sets[frame], pos.x, pos.y); rebuild()
+      M.hold = { pos = vec3(pos.x, pos.y, pos.z + 0.2), dir = d, wait = 0.6 }
+    end
     return
   end
   M.last = vec3(pos.x, pos.y, pos.z)
