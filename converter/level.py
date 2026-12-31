@@ -25,6 +25,9 @@ M=[mat('m1_asphalt','ASPHALT',baseColorMap=T('m1_asphalt_b.color.png'),normalMap
 M+=[mat(f'm1_ground_{j}','GRASS',baseColorMap=T(f'm1_ground_{j}_b.color.png'),detailMap=T('m1_ground_detail3.data.png'),detailScale=[544,544],roughnessFactor=1,useAnisotropic=True) for j in range(3)]
 for f in json.load(open('signs/shapes.json')):
     shutil.copy(f"signs/tex/{f['mat']}_b.color.dds",f'{B}/art/textures/');M.append(mat(f['mat'],'METAL',baseColorMap=T(f['mat']+'_b.color.png'),roughnessFactor=.45,useAnisotropic=True))
+M+=[mat('m1_wall','CONCRETE',baseColorFactor=[.43,.35,.24,1],roughnessFactor=.85),mat('m1_roof','METAL',baseColorFactor=[.105,.15,.12,1],roughnessFactor=.45,metallicFactor=.2),mat('m1_trim','METAL',baseColorFactor=[.06,.075,.068,1],roughnessFactor=.5),
+ mat('m1_door','METAL',baseColorFactor=[.025,.085,.06,1],roughnessFactor=.5),mat('m1_glass','GLASS',baseColorFactor=[.19,.26,.28,1],roughnessFactor=.2),mat('m1_wood','WOOD',baseColorFactor=[.21,.107,.045,1],roughnessFactor=.75),mat('m1_signblue','METAL',baseColorFactor=[.007,.06,.31,1],roughnessFactor=.45)]
+for n_ in('rest_nb','rest_sb'):shutil.copy(f'signs/tex/m1_site_{n_}_b.color.dds',f'{B}/art/textures/');M.append(mat(f'm1_site_{n_}','CONCRETE',baseColorMap=T(f'm1_site_{n_}_b.color.png'),roughnessFactor=.85))
 M.append(mat('m1_sign_back','METAL',baseColorFactor=[.27,.29,.3,1],roughnessFactor=.6))
 json.dump({m['name']:m for m in M},open(f'{B}/art/m1.materials.json','w'),indent=2)
 # scene
@@ -34,17 +37,19 @@ def ob(cls,name,parent=None,**k):
     d={'name':name,'class':cls,'persistentId':pid(cls+name)}
     if parent:d['__parent']=parent
     d.update(k);return d
-objs=[o for p in('ground','road','barrier','sign') for o in json.load(open(f'build_{p}.json'))['objs']];groups=sorted({o['group'] for o in objs}-{'M1_side','M1_low'})   # the last two are made by mainLevel.lua only
+objs=[o for p in('ground','road','barrier','sign','site') for o in json.load(open(f'build_{p}.json'))['objs']];groups=sorted({o['group'] for o in objs}-{'M1_side','M1_low'})   # the last two are made by mainLevel.lua only
 items('',[ob('SimGroup','MissionGroup',enabled='1')]);items('MissionGroup',[ob('SimGroup',g,'MissionGroup') for g in['PlayerDropPoints','Sky']+groups])
 for g in groups:items('MissionGroup/'+g,[ob('TSStatic',o['name'],g,position=[round(q,3) for q in o['pos']],shapeName=f"{A}/shapes/m1v2/{o['name']}.dae",collisionType=o['coll'],decalType='None',**({} if o['shadow'] else {'castShadows':False})) for o in objs if o['group']==g])
 sp=[];rows=[]
 for n,ci,s,title,desc in(('spawn_default',0,16060,'Northbound start, Cowan','Start of the section. Drive north through the sandstone cuttings to the Hawkesbury River.'),
   ('spawn_bridge_nb',0,22700,'Hawkesbury River bridge, northbound','Just before the bridge.'),('spawn_southbound',1,SB0+60,'Southbound start, Mount White side','Drive south, down to the river and up to Cowan.'),
-  ('spawn_bridge_sb',1,403950,'Hawkesbury River bridge, southbound','Just before the bridge.')):
+  ('spawn_bridge_sb',1,SB0+2506,'Hawkesbury River bridge, southbound','Just before the bridge.')):
     c=chains[ci];p,q=at(c,s,1.75 if ci==1 else 3.5),at(c,s+6,1.75 if ci==1 else 3.5);d=(q-p)/np.linalg.norm(q-p);h=np.hypot(d[0],d[1]);f=np.array([d[0]/h,d[1]/h]);p=p+[0,0,.4]
     # cars face -Y in their own frame, so the marker is turned half a circle from the driving direction; mainLevel.lua corrects it if the game reads it the other way
     rows.append(ob('SpawnSphere',n,'PlayerDropPoints',position=np.round(p,3).tolist(),rotationMatrix=np.round([-f[1],f[0],0,-f[0],-f[1],0,0,0,1],6).tolist(),dataBlock='SpawnSphereMarker',autoplaceOnSpawn='0',enabled='1',homingCount='0',indoorWeight='1',isAIControlled='0',lockCount='0',outdoorWeight='1',radius=5,sphereWeight='1'))
     sp.append(dict(name=n,title=title,desc=desc,pos=np.round(p,3).tolist(),dir=np.round(d,5).tolist()))
+from terrain import RT
+for q in sp:assert RT.query(q['pos'][:2])[0]<10,('start point is not on the motorway',q)
 items('MissionGroup/PlayerDropPoints',rows)
 items('MissionGroup/Sky',[ob('LevelInfo','theLevelInfo','Sky',canvasClearColor=[1,1,1,255],enabled='1',fogAtmosphereHeight=1000,fogColor=[.741,.816,.925,1],fogDensity=.0001,globalEnviromentMap='BNG_Sky_01_cubemap',gravity=-9.81,nearClip=.1,visibleDistance=16000),
  ob('ScatterSky','sunsky','Sky',position=[0,0,100],ambientScale=[1,.894,.78,1],ambientScaleGradientFile='art/sky_gradients/default/gradient_ambient.png',azimuth=57.3,colorize=[.22,.349,.608,1],colorizeGradientFile='art/sky_gradients/default/gradient_colorize.png',elevation=144,enableFogFallBack=False,flareScale=5,flareType='BNG_Sunflare_3',fogScale=[.396,.667,1,1],fogScaleGradientFile='art/sky_gradients/default/gradient_fog.png',mieScattering=.00043,moonMat='Moon_Mat',moonScale=.3,nightColor=[1,.894,.78,1],nightCubemap='nightCubemap',nightFogColor=[.396,.667,1,1],nightFogGradientFile='art/sky_gradients/default/gradient_fog.png',nightGradientFile='art/sky_gradients/default/gradient_ambient.png',occlusionScale=.025,skyBrightness=40,sunScale=[.996,.812,.706,1],sunScaleGradientFile='art/sky_gradients/default/gradient_sunscale.png',useNightCubemap=True),

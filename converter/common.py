@@ -27,7 +27,7 @@ T=json.load(open(R+'tiles.json'));TB=np.fromfile(R+'tiles.bin','<i2').reshape(-1
 TS=64
 _ix=[{} for _ in range(6)]
 for k,(l,x,y) in enumerate(T):_ix[l][(x,y)]=k
-def ground(x,y,minlev=0):
+def ground0(x,y,minlev=0):             # the model's own ground
     x=np.asarray(x,float)+CX;y=np.asarray(y,float)+CY;h=np.full(x.shape,np.nan);todo=np.ones(x.shape,bool)
     for l in range(minlev,6):
         s=INFO['s0']*2**l;fx=(x-INFO['ox'])/s;fy=(y-INFO['oy'])/s;ix=np.floor(fx).astype(int);iy=np.floor(fy).astype(int)
@@ -40,3 +40,7 @@ def ground(x,y,minlev=0):
         u=(fx[w]-ix[w])*TS;v=(fy[w]-iy[w])*TS;i=np.minimum(63,u.astype(int));j=np.minimum(63,v.astype(int));a=u-i;b=v-j;A=TB[t[w]];r=np.arange(len(i))
         h[w]=((A[r,j,i]*(1-a)+A[r,j,i+1]*a)*(1-b)+(A[r,j+1,i]*(1-a)+A[r,j+1,i+1]*a)*b)*INFO['q'][l];todo&=~w
     return h
+
+def ground(x,y,minlev=0):              # with the rest areas levelled
+    import sites
+    h=ground0(x,y,minlev);X=np.asarray(x,float);return sites.shape(X.ravel(),np.asarray(y,float).ravel(),h.ravel()).reshape(h.shape)

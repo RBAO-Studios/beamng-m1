@@ -83,20 +83,6 @@
   "trunkBendScale": 0.005,
   "windScale": 0.5
  },
- "m1_fluffy": {
-  "name": "m1_fluffy",
-  "internalName": "m1_fluffy",
-  "class": "TSForestItemData",
-  "persistentId": "869e9a7f-0908-532c-ba4a-908dd6b64c66",
-  "shapeFile": "levels/italy/art/shapes/trees/trees_italy/fluffy_bush.dae",
-  "collidable": false,
-  "branchAmp": 0.01,
-  "detailAmp": 0.3,
-  "detailFreq": 4,
-  "mass": 1,
-  "trunkBendScale": 0.02,
-  "windScale": 0.5
- },
  "m1_scraggly": {
   "name": "m1_scraggly",
   "internalName": "m1_scraggly",
@@ -117,6 +103,20 @@
   "class": "TSForestItemData",
   "persistentId": "c859a9d9-4dc4-5f5c-a7d1-4cb30dc5236e",
   "shapeFile": "levels/west_coast_usa/art/shapes/trees/trees_shrub/shrub_e.dae",
+  "collidable": false,
+  "branchAmp": 0.01,
+  "detailAmp": 0.3,
+  "detailFreq": 4,
+  "mass": 1,
+  "trunkBendScale": 0.02,
+  "windScale": 0.5
+ },
+ "m1_fluffy": {
+  "name": "m1_fluffy",
+  "internalName": "m1_fluffy",
+  "class": "TSForestItemData",
+  "persistentId": "869e9a7f-0908-532c-ba4a-908dd6b64c66",
+  "shapeFile": "levels/italy/art/shapes/trees/trees_italy/fluffy_bush.dae",
   "collidable": false,
   "branchAmp": 0.01,
   "detailAmp": 0.3,

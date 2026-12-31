@@ -11,3 +11,5 @@ Road, ground and signs come from the model as published on 2026-12-31 23:50 Sydn
 The southbound chain numbers change whenever the model grows north: update SB0, SB1 in terrain.py and the same pair in tex.py.
 top_view.py draws the finished road from above, an older build over the new one.
 Trees: python3 trees.py chm (needs rasterio) lines the canopy map up with the road; python3 trees.py place writes trees.json; python3 plants.py; then level.py. Run place again after any change to the road or signs. BANDS in trees.py sets how thick the bush is.
+Rest areas: sites.py holds their layout, paving, buildings and signs; python3 check_sites.py checks them and python3 preview.py draws simple pictures without the game.
+If the model's chain numbers change, update the numbers in BAYS, SIGNS and paths() in sites.py.

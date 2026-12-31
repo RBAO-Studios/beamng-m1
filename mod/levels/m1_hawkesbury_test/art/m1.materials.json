@@ -837,6 +837,292 @@
     "groundType": "METAL",
     "materialTag0": "m1"
   },
+  "m1_sign_restahead": {
+    "name": "m1_sign_restahead",
+    "mapTo": "m1_sign_restahead",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "d1995d2c-178c-5d5b-b567-b3266ab293f7",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_restahead_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_sign_restturn": {
+    "name": "m1_sign_restturn",
+    "mapTo": "m1_sign_restturn",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "518a6171-57b2-5f0a-9396-1679a517235f",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_restturn_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_sign_restturnl": {
+    "name": "m1_sign_restturnl",
+    "mapTo": "m1_sign_restturnl",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "1324b065-0ed2-51dc-8fd5-03ea94b155e2",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_restturnl_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_sign_restp": {
+    "name": "m1_sign_restp",
+    "mapTo": "m1_sign_restp",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "46f88970-916b-5d17-9757-f386758020b5",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_sign_restp_b.color.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_wall": {
+    "name": "m1_wall",
+    "mapTo": "m1_wall",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "d86895c7-12fd-5248-8628-c15ee25fdc80",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.85,
+        "baseColorFactor": [
+          0.43,
+          0.35,
+          0.24,
+          1
+        ]
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "CONCRETE",
+    "materialTag0": "m1"
+  },
+  "m1_roof": {
+    "name": "m1_roof",
+    "mapTo": "m1_roof",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "c422c818-2d15-5baf-a1a0-f50b5ca70946",
+    "Stages": [
+      {
+        "metallicFactor": 0.2,
+        "roughnessFactor": 0.45,
+        "baseColorFactor": [
+          0.105,
+          0.15,
+          0.12,
+          1
+        ]
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_trim": {
+    "name": "m1_trim",
+    "mapTo": "m1_trim",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "3a92e004-6592-58e8-b526-ac85d34c5b60",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.5,
+        "baseColorFactor": [
+          0.06,
+          0.075,
+          0.068,
+          1
+        ]
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_door": {
+    "name": "m1_door",
+    "mapTo": "m1_door",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "445c448c-54a4-537a-a56f-9fe11fdaea3a",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.5,
+        "baseColorFactor": [
+          0.025,
+          0.085,
+          0.06,
+          1
+        ]
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_glass": {
+    "name": "m1_glass",
+    "mapTo": "m1_glass",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "5683dcf1-0c83-5fe0-99d4-d9506ed74097",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.2,
+        "baseColorFactor": [
+          0.19,
+          0.26,
+          0.28,
+          1
+        ]
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "GLASS",
+    "materialTag0": "m1"
+  },
+  "m1_wood": {
+    "name": "m1_wood",
+    "mapTo": "m1_wood",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "0513735e-4077-5bd5-b14a-b6351ffed1ff",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.75,
+        "baseColorFactor": [
+          0.21,
+          0.107,
+          0.045,
+          1
+        ]
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "WOOD",
+    "materialTag0": "m1"
+  },
+  "m1_signblue": {
+    "name": "m1_signblue",
+    "mapTo": "m1_signblue",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "d7d488c7-0094-59c4-8870-015523fa3012",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.45,
+        "baseColorFactor": [
+          0.007,
+          0.06,
+          0.31,
+          1
+        ]
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "METAL",
+    "materialTag0": "m1"
+  },
+  "m1_site_rest_nb": {
+    "name": "m1_site_rest_nb",
+    "mapTo": "m1_site_rest_nb",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "8d5528c0-d164-5846-8013-e0d78daeee60",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.85,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_site_rest_nb_b.color.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "CONCRETE",
+    "materialTag0": "m1"
+  },
+  "m1_site_rest_sb": {
+    "name": "m1_site_rest_sb",
+    "mapTo": "m1_site_rest_sb",
+    "class": "Material",
+    "version": 1.5,
+    "persistentId": "1a2490c4-dea7-5fa2-89e2-3b9524a91fa3",
+    "Stages": [
+      {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.85,
+        "baseColorMap": "/levels/m1_hawkesbury_test/art/textures/m1_site_rest_sb_b.color.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "groundType": "CONCRETE",
+    "materialTag0": "m1"
+  },
   "m1_sign_back": {
     "name": "m1_sign_back",
     "mapTo": "m1_sign_back",

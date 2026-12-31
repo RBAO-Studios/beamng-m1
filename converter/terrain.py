@@ -26,7 +26,7 @@ def road_samples():
     for c,a,b in NEAR:
         s=np.arange(a,b,2.);A=-lp(c,'L',s)-lp(c,'sl',s);B=lp(c,'R',s)+lp(c,'sr',s)
         for f in np.linspace(0,1,9):P.append(at(c,s,A+(B-A)*f))
-    return np.concatenate(P)
+    import sites;return np.concatenate(P+[sites.PAVED])
 def build():
     t0=time.time();RS=road_samples()
     lat=lambda s,x0=X0,x1=X1,y0=Y0,y1=Y1:np.stack(np.meshgrid(np.arange(x0,x1+.1,s),np.arange(y0,y1+.1,s)),-1).reshape(-1,2)

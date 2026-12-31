@@ -4,7 +4,7 @@ from dae import Mesh,write
 from collections import defaultdict
 from scipy.spatial import cKDTree
 CUT=128                                                 # metres: size of the solid ground pieces used while loading in pieces
-import terrain as TR
+import terrain as TR,sites as SITES
 LV='m1_hawkesbury_test';ROOT,PART=sys.argv[1:3];BASE=f'{ROOT}/levels/{LV}';SH=f'{BASE}/art/shapes/m1v2';os.makedirs(SH,exist_ok=True)
 CS=512.;cell=lambda x,y:(int(np.floor(x/CS)),int(np.floor(y/CS)));cen=lambda k:np.array([(k[0]+.5)*CS,(k[1]+.5)*CS,0.])
 rnd=lambda r,d:max(3,int(r*900/d))                     # detail size in pixels for a switch at d metres
@@ -123,7 +123,7 @@ def road_part():
         br=np.array(sorted(br));br=br[np.r_[True,np.diff(br)>.02]]
         cn=lambda i,l:0
         for s,e in zip(br[:-1],br[1:]):
-            mid=(s+e)/2;i0=V(c,mid);sink=-.03 if c['cls']==1 and c['fl'][i0]&12 else 0;pave='m1_concrete' if c['fl'][i0]&16 else 'm1_asphalt'
+            mid=(s+e)/2;i0=V(c,mid);sink=(-.055 if c['id'] in(3972,3973) else -.03) if c['cls']==1 and c['fl'][i0]&12 else 0;pave='m1_concrete' if c['fl'][i0]&16 else 'm1_asphalt'
             ends=[(-lp(c,'L',x)-lp(c,'sl',x),lp(c,'R',x)+lp(c,'sr',x)) for x in(s,e)];act=[]
             for l in ls:
                 if not l[4]<=mid<=l[5]:continue
@@ -138,13 +138,19 @@ def road_part():
             mats.append(pave);p=at(c,mid,0.);key=cell(p[0],p[1]);strip(HI[key],c,s,e,cut,mats,[[sink]*len(cut[0])]*2)
         g=np.unique(np.r_[s0,np.arange(np.ceil(s0/st),np.floor(s1/st)+1)*st,s1]);g=g[np.r_[True,np.diff(g)>.02]]
         for s,e in zip(g[:-1],g[1:]):
-            mid=(s+e)/2;i0=V(c,mid);sink=-.03 if c['cls']==1 and c['fl'][i0]&12 else 0;pave='m1_concrete' if c['fl'][i0]&16 else 'm1_asphalt';p=at(c,mid,0.);key=cell(p[0],p[1])
+            mid=(s+e)/2;i0=V(c,mid);sink=(-.055 if c['id'] in(3972,3973) else -.03) if c['cls']==1 and c['fl'][i0]&12 else 0;pave='m1_concrete' if c['fl'][i0]&16 else 'm1_asphalt';p=at(c,mid,0.);key=cell(p[0],p[1])
             E=[(-lp(c,'L',x)-lp(c,'sl',x),lp(c,'R',x)+lp(c,'sr',x)) for x in(s,e)];ia,ib=V(c,s),V(c,e)
             strip(LO[key],c,s,e,[list(E[0]),list(E[1])],[pave],[[sink]*2]*2);strip(COL[key],c,s,e,[np.linspace(*x,5) for x in E],[pave]*4,[[sink]*5]*2)
             for side in(-1,1):
+                if SITES.covers(c['id'],side,mid):continue
                 j=0 if side<0 else 1;m,ea=edge(c,s,side,i0);w=[[E[k][j]+side*a for a,_ in ea] for k in(0,1)];dh=[[d for _,d in ea]]*2
                 if side<0:w=[x[::-1] for x in w];dh=[x[::-1] for x in dh]
                 for M in(HI[key],LO[key],COL[key]):strip(M,c,s,e,w,[m,m],dh)
+    def pave(q,m,det):
+        p=np.mean(q,0);k=cell(*p[:2]);uv=[(x[0]/7,x[1]/14) for x in np.array(q)[:,:2]-np.floor(p[:2]/14)*14] if m=='m1_asphalt' else [(x[0]/4,x[1]/4) for x in np.array(q)[:,:2]-np.floor(p[:2]/4)*4]
+        for M,ok in((HI,det==1),(LO,det==2),(COL,det==2)):
+            if ok:M[k].quad(q,m,uv)
+    SITES.bays(pave)
     near_ids={c['id'] for c,_,_ in TR.NEAR}
     for ci,oi,sd,s,so,end in I['gore']:         # small paved wedge where a ramp leaves
         if ci not in near_ids or oi not in near_ids:continue
@@ -228,7 +234,7 @@ def barrier_part():
         box(COL[k],cx,cy,b-2,h-1.7,nx,ny,w*.8,.7,'m1_concrete')
     for x,y,h,a in I['posts']:
         x-=CX;y-=CY
-        if TR.RT.query([x,y])[0]>60:continue
+        if TR.RT.query([x,y])[0]>60 or SITES.in_bays(x,y):continue
         k=cell(x,y);stats['guide posts']+=1;u=(np.cos(a),np.sin(a));box(HI[k],x,y,h-.3,h+1,*u,.05,.025,'m1_post');box(HI[k],x,y,h+.75,h+.89,*u,.0375,.035,'m1_red')
     for k in HI:
         h,l,cc=(M[k].done(cen(k)) if k in M else None for M in(HI,LO,COL))
@@ -288,5 +294,32 @@ def sign_part():
         rep.append(dict(k=s['k'],mat=f['mat'],c=[*map(float,c),bot+h/2],d=list(map(float,d)),w=w,h=h,s=s['s'],chain=s['c'],bot=float(bot-H)))
     json.dump(rep,open('signs/placed.json','w'))
     for k in V:v,cc=V[k].done(cen(k)),COL[k].done(cen(k));emit(f'sign_{k[0]}_{k[1]}'.replace('-','m'),'M1_signs',k,[('sign_a2',v),('Colmesh-1',cc)],'Collision Mesh')
-dict(ground=ground_part,road=road_part,barrier=barrier_part,sign=sign_part)[PART]()
+def site_part():
+    # ---------------------------------------------------------------- rest area buildings: three steps of detail, the last a few faces with a picture on them
+    from PIL import Image,ImageDraw
+    COLR=dict(m1_wall=(176,160,134),m1_roof=(92,108,98),m1_trim=(70,78,74),m1_door=(44,82,70),m1_glass=(120,140,145),m1_concrete=(150,148,142),m1_steel=(140,143,142),m1_wood=(128,92,60),m1_signblue=(20,70,150),m1_line=(235,235,230))
+    for w in SITES.WC:
+        o=np.array([*w['c'],w['z']]);hi,mid,far,col=Mesh(),SITES.toilet(w,False),Mesh(),SITES.toilet(w,False);hi=SITES.toilet(w,True)
+        for M,d in((hi,True),(mid,False),(col,False)):
+            for n,x,y in SITES.TABLES:
+                if n==w['name']:SITES.table(M,x,y,d,M is col)
+            SITES.path_mesh(M) if w is SITES.WC[0] else None
+        vh,th,mh=hi.done(o);a,b=w['ax'],w['bx'];atlas=Image.new('RGB',(1024,512));X,Y=w['L']/2+.95,w['W']/2+.95
+        # draw the detailed building straight on from each side, and use those pictures on a plain box
+        sides=[(a,-b,X,Y),(b,a,Y,X),(-a,b,X,Y),(-b,-a,Y,X)]
+        for i,(u,n,hw,off) in enumerate(sides):
+            im=Image.new('RGB',(1024,512),(86,92,66));dr=ImageDraw.Draw(im);T=[]
+            for f,m in zip(th,mh):
+                p=vh[f,:3];uu,dd,zz=p[:,:2]@u,p[:,:2]@n,p[:,2]
+                nn=np.cross(p[1]-p[0],p[2]-p[0]);nn/=np.linalg.norm(nn)+1e-9
+                if nn[:2]@n<=1e-3 or np.abs(uu).max()>hw+.5 or dd.max()>off+.6 or dd.min()<-off-.6:continue
+                sh=.72+.28*max(0,nn@np.array([*(n*.7),.7]));T.append((dd.mean(),[((q/hw+1)*512,(1-z/3.7)*512) for q,z in zip(uu,zz)],tuple(int(v*sh) for v in COLR.get(m,(150,150,150)))))
+            for _,q,c_ in sorted(T,key=lambda t:t[0]):dr.polygon(q,fill=c_)
+            atlas.paste(im.resize((512,256),Image.LANCZOS),((i%2)*512,(i//2)*256))
+            q=[[*(n*off*.93-u*hw),0],[*(n*off*.93+u*hw),0],[*(n*off*.93+u*hw),3.7 if i==0 else 2.62 if i==2 else 3.2],[*(n*off*.93-u*hw),3.7 if i==0 else 2.62 if i==2 else 3.2]];q=np.array(q)+o
+            u0,v0=(i%2)*.5,1-(i//2)*.5;far.quad(q,'m1_site_'+w['name'],[(u0,v0-.5),(u0+.5,v0-.5),(u0+.5,v0-.5+.5*(q[2][2]-o[2])/3.7),(u0,v0-.5+.5*(q[2][2]-o[2])/3.7)])
+        SITES.roof(far,o,a if 0 else sides[0][0],-sides[0][1],w['L'],w['W'],.9,2.62,3.6,'m1_roof')
+        from dds import dds;os.makedirs('signs/tex',exist_ok=True);dds(f"signs/tex/m1_site_{w['name']}_b.color.dds",atlas)
+        far=far.done(o);md=mid.done(o);r=radius(vh);emit(w['name'],'M1_signs',o,[(f'site_a{rnd(r,70)}',(vh,th,mh)),(f'site_a{rnd(r,260)}',md),('site_a2',far),('Colmesh-1',col.done(o))],'Collision Mesh',True,True);print(w['name'],'triangles',len(th),len(md[1]),len(far[1]))
+dict(site=site_part,ground=ground_part,road=road_part,barrier=barrier_part,sign=sign_part)[PART]()
 json.dump(dict(objs=objs,stats=stats),open(f'build_{PART}.json','w'));print(PART,json.dumps(stats));print(len(objs),'objects')
