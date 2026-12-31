@@ -114,7 +114,10 @@ local function recordFrame(veh, dt)
   run.top = math.max(run.top, v)
 end
 
-function M.onClientStartMission() reset() end
+function M.onClientStartMission()
+  reset()
+  if data then extensions.load('m1_map'); if m1_map then m1_map.setSection(data.section) end end
+end
 
 function M.onClientEndMission()
   finishRun()
