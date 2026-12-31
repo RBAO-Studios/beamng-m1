@@ -21,7 +21,7 @@ M.trees = nil                           -- the forest part, see below
 local function stat(name, v) local s = M.stats[name] or { n = 0, sum = 0, max = 0 }; M.stats[name] = s; s.n = s.n + 1; s.sum = s.sum + v; s.max = math.max(s.max, v) end
 
 -- The picture trees shine a little, which fills the hard shadows they throw on each other. It has to follow the sun:
--- height of the sun in degrees and brightness, as matched by eye in the game.
+-- height of the sun in degrees and brightness, as matched by eye in the game. Each change costs one frame of 0.16 s, so in big steps only.
 local GLOW = { { -12, 1 }, { -7.7, 10 }, { -3.5, 30 }, { 1, 800 }, { 3, 6000 }, { 6, 20000 } }
 local glow = 20000
 local function daylight()
@@ -35,7 +35,7 @@ local function daylight()
     if e > p[1] and e < q[1] then want = math.exp(math.log(p[2]) + (math.log(q[2]) - math.log(p[2])) * (e - p[1]) / (q[1] - p[1])) end
   end
   local r = want / glow
-  if r > 0.75 and r < 1.33 and not (want == 20000 and glow < 20000) then return end
+  if r > 0.4 and r < 2.5 and not (want == 20000 and glow < 20000) then return end
   local m = scenetree.findObject('m1_treecards')
   if not m then return end
   m:setField('emissiveIntensityNits', 0, string.format('%.0f', want))
