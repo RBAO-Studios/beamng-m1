@@ -31,6 +31,8 @@ spawn={safeTeleport=function(v,p) CAR=vec3(p.x,p.y,p.z) end}
 S=(loadstring or load)(SRC)()
 items=0
 local D={createNewItem=function(s,k,m,z) assert(k and z>0.1 and z<5,z);return m end,addItem=function() items=items+1 end,removeItem=function() items=items-1 end}
+local co=createObject
+function createObject(c) local o=co(c);if c=='Forest' then local n=0;local E={createNewItem=D.createNewItem,addItem=function() n=n+1;items=items+1 end};function o:getData() return E end;local d=o.delete;function o:delete() items=items-n;d(self) end end return o end
 scenetree.findObject=function(n) return n=='theForest' and {getData=function() return D end} or {name=n} end
 function QuatF() return {getMatrix=function() return {setPosition=function(s,p) s.p=p end} end} end
 function log(a,b,c) error(c) end

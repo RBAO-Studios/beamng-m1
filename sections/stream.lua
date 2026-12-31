@@ -107,6 +107,7 @@ local function rebuild()
   local t = hptimer()
   be:reloadCollision()
   stat('rebuildCall', t:stop())
+  M.built = clock
 end
 
 -- Everything around a place at once: at the start, and when the car is put somewhere else.
@@ -224,7 +225,7 @@ local function update(dtReal)
   local north, south = past(frame, frame, pos.x, pos.y), past(frame - 1, frame, pos.x, pos.y)
   local other = north and north > -JOIN and frame + 1 or south and south < JOIN and frame - 1 or nil
   local on = other and (other > frame and north or -south)
-  if other and on > PAST and sets[other] and #sets[other].wanted == 0 then shift(veh, other); return end
+  if other and on > PAST and sets[other] and #sets[other].wanted == 0 and next(sets[other].solid) then shift(veh, other); return end
   if other and not sets[other] then sets[other] = newSet(other) end
   for k, s in pairs(sets) do
     if k ~= frame and k ~= other then clear(s); sets[k] = nil end
@@ -240,13 +241,13 @@ local function update(dtReal)
       local w = table.remove(set.wanted)
       if not set.here[w[1]] then local q = hptimer(); make(set, w[1]); stat('make_' .. index.pieces[w[1]].k, q:stop()) end
     end
-    if M.trees then M.trees.step(set, x, y, clock) end
+    if M.trees and clock - (M.built or -99) > 45 then M.trees.step(set, x, y, clock) end   -- leave the forest alone while the game is still building the solid world
   end
   if clock % 10 == 0 then
     local need = false
     for k, set in pairs(sets) do
       local dx, dy = between(frame, k)
-      if solidify(set, pos.x + dx, pos.y + dy) then need = true end
+      if (k == frame or on > -900) and solidify(set, pos.x + dx, pos.y + dy) then need = true end   -- the next frame only close to the line: solid ground costs time
     end
     if need then rebuild() end
   end
