@@ -586,7 +586,7 @@ end
 
 -- Cars start with the speed of the road, not from standing in front of everyone. The trailer gets the same push.
 -- A truck loses speed again while its gearbox sorts itself out, so it is pushed a few times.
-local CARPUSH, TRUCKPUSH = { 0.7 }, { 1, 2.2, 3.5, 5, 7, 10, 13, 17, 22 }   -- the later ones only for a truck that crawls
+local CARPUSH, TRUCKPUSH = { 0.7 }, { 1, 2.2, 3.5, 5, 7, 10, 13, 17, 22 }   -- from the second on only for a truck that crawls: at speed a push can throw the trailer into the truck
 
 local function clearAhead(id, p, d, far)
   for _, w in ipairs(getAllVehicles()) do
@@ -631,6 +631,8 @@ local function kick(id, late)
   if not v or not v:getActive() or not lanes then return end
   local t = trailers[id]
   if t and not t.attached then return end
+  local hurt = map.objects and map.objects[id]
+  if hurt and (hurt.damage or 0) > 5000 then return end
   local p, d, now = v:getPosition(), v:getDirectionVector(), v:getVelocity():length()
   local i1, t1, d1 = nearest('nb', p.x, p.y)
   local i2, t2, d2 = nearest('sb', p.x, p.y)
@@ -670,7 +672,7 @@ local function update(dt)
   for id, k in pairs(kicks) do
     local plan = trailers[id] and TRUCKPUSH or CARPUSH
     if not plan[k.n] then kicks[id] = nil
-    elseif clock > k.from + plan[k.n] then k.n = k.n + 1; kick(id, k.n > 6) end
+    elseif clock > k.from + plan[k.n] then k.n = k.n + 1; kick(id, k.n > 2) end
   end
   if M.orphans then
     for _, id in ipairs(M.orphans) do local o = object(id); if o then o:delete() end end
