@@ -149,6 +149,16 @@ local function room(list, x, y)        -- metres to the next car
   return math.sqrt(d)
 end
 
+-- Somebody coming up behind this place: a new car stands there for a second
+local function chased(list, q)
+  for _, p in ipairs(list) do
+    local x, y = q.x - p[1], q.y - p[2]
+    local f = x * q.dx + y * q.dy
+    if f > -10 and f < 110 and math.abs(x * q.dy - y * q.dx) < 12 then return true end
+  end
+  return false
+end
+
 local function hidden(x, y, z)
   local c = core_camera.getPosition()
   local dx, dy, dz = x - c.x, y - c.y, z + 1.5 - c.z
@@ -208,7 +218,7 @@ local function place()
       local z = ground(q.x, q.y, q.z)
       local free = room(cars, q.x, q.y)
       if z and (not most or free > most) then spare, most = q, free; q.z = z end     -- if nothing else is left: the emptiest solid place
-      if z and free > 32 and math.sqrt((q.x - p.pos.x) ^ 2 + (q.y - p.pos.y) ^ 2) > 110 then
+      if z and free > 32 and not chased(cars, q) and math.sqrt((q.x - p.pos.x) ^ 2 + (q.y - p.pos.y) ^ 2) > 110 then
         local s = (side == first and 2 or 0) + math.min(free, 60) / 60 + (hidden(q.x, q.y, q.z) and 1.5 or math.abs(metres) / FAR)
         if not score or s > score then best, score = q, s; best.z = z end
         if s > 4.4 then break end
@@ -576,7 +586,7 @@ end
 
 -- Cars start with the speed of the road, not from standing in front of everyone. The trailer gets the same push.
 -- A truck loses speed again while its gearbox sorts itself out, so it is pushed a few times.
-local CARPUSH, TRUCKPUSH = { 0.7 }, { 1, 2.2, 3.5, 5, 7 }
+local CARPUSH, TRUCKPUSH = { 0.7 }, { 1, 2.2, 3.5, 5, 7, 10, 13, 17, 22 }   -- the later ones only for a truck that crawls
 
 local function clearAhead(id, p, d, far)
   for _, w in ipairs(getAllVehicles()) do
@@ -616,7 +626,7 @@ local function shiftUp(dt)
   end
 end
 
-local function kick(id)
+local function kick(id, late)
   local v = object(id)
   if not v or not v:getActive() or not lanes then return end
   local t = trailers[id]
@@ -629,10 +639,11 @@ local function kick(id)
   local q = along(side, i, a, 0)
   if not q or q.dx * d.x + q.dy * d.y < 0.99 then return end            -- only when it points along the road
   local target = math.min(wish(driver(id), lanes[side][i][5]) * 0.93, t and 25 or 28)
+  if late and now > 16 then return end
   if now > target - 3 or not clearAhead(id, p, d, 45) then return end
   M.pushes = (M.pushes or 0) + 1
   push(v, d, target, t and 0.6 or 0.4)
-  if HEAVY[v:getJBeamFilename()] then gears[id] = { next = 0.05, till = clock + 2 } end
+  if HEAVY[v:getJBeamFilename()] then gears[id] = { next = 0.05, till = clock + 10 } end
   local o = t and object(t.id)
   if o then push(o, d, target, 0.6) end
 end
@@ -659,7 +670,7 @@ local function update(dt)
   for id, k in pairs(kicks) do
     local plan = trailers[id] and TRUCKPUSH or CARPUSH
     if not plan[k.n] then kicks[id] = nil
-    elseif clock > k.from + plan[k.n] then k.n = k.n + 1; kick(id) end
+    elseif clock > k.from + plan[k.n] then k.n = k.n + 1; kick(id, k.n > 6) end
   end
   if M.orphans then
     for _, id in ipairs(M.orphans) do local o = object(id); if o then o:delete() end end

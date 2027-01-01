@@ -63,7 +63,11 @@ for n,j in enumerate(SEC,1):
 S=np.array([q['pos'][:2] for q in idx['spawns']]);D=np.hypot(*(S[:,None]-S[None]).transpose(2,0,1));D[np.diag_indices(len(S))]=1e9;print('start points',len(S),'closest pair',D.min().round())
 idx['paths']={k:sum(v if k=='nb' else v[::-1],[]) for k,v in paths.items()}
 from pool import need;idx['pool']=need(B,idx);print('plants kept ready',sum(idx['pool']))
-json.dump(idx,open(B+'/index.json','w'),separators=(',',':'));M['m1_treecards']={'name':'m1_treecards','mapTo':'m1_treecards','class':'Material','version':1.5,'persistentId':str(uuid.uuid5(uuid.UUID('6f1d7d1e-3b0c-4c53-9a77-0d1a5c0b7e10'),'treecards')),'Stages':[dict(baseColorMap='/levels/m1_unbroken/art/textures/m1_treecards_b.color.png',baseColorFactor=[.75,.75,.75,1],emissive=True,emissiveFactor=[.35,.35,.35],emissiveMap='/levels/m1_unbroken/art/textures/m1_treecards_b.color.png',emissiveIntensityNits=20000,opacityMap='/levels/m1_unbroken/art/textures/m1_treecards_o.data.png',metallicFactor=0,roughnessFactor=1),{},{},{}],'alphaTest':True,'alphaRef':115,'castShadows':False,'materialTag0':'m1'}
+fx={}
+for j in SEC:                                          # roadfix.py: road shapes without hidden layers
+    f=f'{OUT}/roadfix_{j}.json';fx.update(json.load(open(f)) if os.path.exists(f) else {})
+for p in idx['pieces']:p['f']=fx.get(p['f'],p['f'])
+print('road shapes replaced',len(fx));json.dump(idx,open(B+'/index.json','w'),separators=(',',':'));M['m1_treecards']={'name':'m1_treecards','mapTo':'m1_treecards','class':'Material','version':1.5,'persistentId':str(uuid.uuid5(uuid.UUID('6f1d7d1e-3b0c-4c53-9a77-0d1a5c0b7e10'),'treecards')),'Stages':[dict(baseColorMap='/levels/m1_unbroken/art/textures/m1_treecards_b.color.png',baseColorFactor=[.75,.75,.75,1],emissive=True,emissiveFactor=[.35,.35,.35],emissiveMap='/levels/m1_unbroken/art/textures/m1_treecards_b.color.png',emissiveIntensityNits=20000,opacityMap='/levels/m1_unbroken/art/textures/m1_treecards_o.data.png',metallicFactor=0,roughnessFactor=1),{},{},{}],'alphaTest':True,'alphaRef':115,'castShadows':False,'materialTag0':'m1'}
 g_=json.loads(json.dumps(M['m1_treecards']).replace('m1_treecards','m1_treecards_g'));g_['persistentId']=str(uuid.uuid5(uuid.UUID('6f1d7d1e-3b0c-4c53-9a77-0d1a5c0b7e10'),'treecards_g'));M['m1_treecards_g']=g_
 for q,o_ in(('m1_cane',''),('m1_canetop','')):               # sugar cane, see canetex.py
     v=json.loads(json.dumps(M['m1_treecards']).replace('m1_treecards',q));v['persistentId']=str(uuid.uuid5(uuid.UUID('6f1d7d1e-3b0c-4c53-9a77-0d1a5c0b7e10'),q));M[q]=v

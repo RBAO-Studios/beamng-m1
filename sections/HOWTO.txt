@@ -17,3 +17,4 @@ Queensland (sections 12 to 14, model version 1798775886-8ff5, data6): cut13.py o
 
 City look of sections 12 to 14: citytex.py (pictures), city_data.py (streets, outlines from poi_q, poi_n), city.py (used by build.py town), then q17.sh, q13.sh 12 13 14, pack, publish.
 Traffic: lanes.py OUT (after unbroken.py, writes levels/m1_unbroken/traffic/N.json), traffic.lua is the extension, try_traffic.py runs it on a stand-in game.
+Roads on top of each other: roadfix.py OUT N for every section (after the road shapes, before unbroken.py), roadfix_check.py OUT N checks it. They go into m1_unbroken_roads_*.zip.
