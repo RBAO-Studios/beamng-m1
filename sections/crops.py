@@ -45,16 +45,48 @@ for kind,g,dmin in plots():
     else:
         lo,hi=cellv(3);cu=lo+(hi-lo)*.6;H=lambda y:3.5+.8*(y%2)   # roof goes up and down every 6 m
         rows={}
+        top=lambda p:np.max([surf(p+o) for o in np.array([[0,0],[3,0],[-3,0],[0,3],[0,-3]])],0)   # the net passes over every bump
         for i,a,b in lines(g,e,f,c,6.):
-            q=cut(a,b,16.)
+            pt=np.array(cut(a,b,7.));z=top(pt)+4.9
             for sd in(-1,1):
-                pt=np.array(q);ed=pt+f*sd*3;z,ze=surf(pt),surf(ed)
-                for j in range(len(q)-1):put('crop',[[*pt[j],z[j]+4.4],[*pt[j+1],z[j+1]+4.4],[*ed[j+1],ze[j+1]+3.5],[*ed[j],ze[j]+3.5]],0,[(.252,cu+.02),(.498,cu+.02),(.498,cu+.075),(.252,cu+.075)],True)
+                ed=pt+f*sd*3;ze=top(ed)+4.2
+                for j in range(len(pt)-1):put('crop',[[*pt[j],z[j]],[*pt[j+1],z[j+1]],[*ed[j+1],ze[j+1]],[*ed[j],ze[j]]],0,[(.252,cu+.02),(.498,cu+.02),(.498,cu+.075),(.252,cu+.075)],True)
         for a,b in zip(np.array(g.exterior.coords)[:-1],np.array(g.exterior.coords)[1:]):
             if np.hypot(*(b-a))<.5:continue
-            q=np.array(cut(a,b,16.));o=np.array([(b-a)[1],-(b-a)[0]])/np.hypot(*(b-a));o=o if not shapely.contains_xy(g,*((a+b)/2+o*.5)) else -o;ft=q+o*1.1;z,zf=surf(q),surf(ft)
+            q=np.array(cut(a,b,8.));o=np.array([(b-a)[1],-(b-a)[0]])/np.hypot(*(b-a));o=o if not shapely.contains_xy(g,*((a+b)/2+o*.5)) else -o;ft=q+o*1.1;z,zf=top(q)+.6,surf(ft)
             for j in range(len(q)-1):put('crop',[[*ft[j],zf[j]-.3],[*ft[j+1],zf[j+1]-.3],[*q[j+1],z[j+1]+4.0],[*q[j],z[j]+4.0]],0,[(.252,lo),(.498,lo),(.498,cu-.01),(.252,cu-.01)],True)
 rows=[];tris=0
 for (kind,i,j),(A,B2) in M.items():
     o=np.array([(i+.5)*TILE,(j+.5)*TILE,0]);n=f'{kind}_{i}_{j}'.replace('-','m');a,b=A.done(o),B2.done(o);tris+=len(a[1]);write(f'{SH}/{n}.dae',[('crop_a90',a)]+([('crop_a3',b)] if b else []));rows.append(dict(name=n,kind='strip' if kind=='cropnear' else 'trees',pos=o.tolist(),r=TILE/2))
 json.dump(rows,open(f'{B}/crops_{RID}.json','w'));print(cnt,len(rows),'shapes',tris,'triangles')
+
+# banana plants for beside the road: arching leaves, further off a picture on two planes
+D=f'{B}/art/shapes/plants';os.makedirs(D,exist_ok=True);v3,v4=cellv(3)
+def plant(H,L,wd,nl,young):
+    m=Mesh();r=.13*H/2.4 if not young else .07
+    for k in range(4):
+        a,b=k*np.pi/2,(k+1)*np.pi/2;p,q=np.array([np.cos(a),np.sin(a)]),np.array([np.cos(b),np.sin(b)]);m.quad([[*p*r*1.25,-.3],[*q*r*1.25,-.3],[*q*r*.7,H],[*p*r*.7,H]],MAT,[(.80,v3),(.95,v3),(.95,v4),(.80,v4)],(*((p+q)*.5),.6))
+    for k in range(nl):
+        a=k*2.4+rng.uniform(-.2,.2);d=np.array([np.cos(a),np.sin(a),0]);s=np.array([-d[1],d[0],0]);up=rng.uniform(.75,1.2)*(1.15-.55*k/nl);l=L*rng.uniform(.88,1.1);p=np.array([0,0,H-.12*(k%3)]);pts=[p];th=up
+        for i in range(4):p=p+l/4*(d*np.cos(th)+np.array([0,0,np.sin(th)]));pts.append(p);th-=(.52 if i else .3)*rng.uniform(.9,1.15)
+        for i in range(4):
+            u0,u1=.502+.246*i/4,.502+.246*(i+1)/4;fo=np.array([0,0,-.12*wd])     # a slight fold along the middle
+            for sd in(1,-1):
+                w=s*sd*wd/2;vm,ve=(v3+v4)/2,(v3 if sd>0 else v4);q=[pts[i],pts[i+1],pts[i+1]+w+fo,pts[i]+w+fo];uv=[(u0,vm),(u1,vm),(u1,ve),(u0,ve)];nn=np.array([d[0]*.25+s[0]*sd*.2,d[1]*.25+s[1]*sd*.2,1.]);nn/=np.linalg.norm(nn);m.quad(q,MAT,uv,nn);m.quad([q[1],q[0],q[3],q[2]],MAT,[uv[1],uv[0],uv[3],uv[2]],nn)
+    return m
+def cross(h,w):
+    m=Mesh();lo,hi=cellv(2)
+    for a in(0,np.pi/2):
+        d=np.array([np.cos(a),np.sin(a)])*w/2
+        for s_ in(1,-1):e_=d*s_;u=(.004,.248)[::s_];m.quad([[*-e_,-.2],[*e_,-.2],[*e_,h],[*-e_,h]],MAT,[(u[0],lo),(u[1],lo),(u[1],hi),(u[0],hi)],(0,0,1.))
+    return m
+for n,H,L,wd,nl,y,cw in(('m1_banana',2.5,2.5,.72,9,0,3.4),('m1_banana_young',1.25,1.6,.48,7,1,2.)):
+    a=plant(H,L,wd,nl,y);write(f'{D}/{n}.dae',[(n+'_a45',a.done()),(n+'_far_a2',cross(4.1 if not y else 2.4,cw).done())]);print(n,len(a.done()[1]),'triangles')
+# road pieces of the green part with grass creeping over the gravel edge
+from lush import lush
+O=[(o['name'],o['pos']) for o in json.load(open(W+'build_road.json'))['objs']];k=0
+for f in glob.glob(SH+'/road_*.dae'):os.remove(f)
+for n,pos in O:
+    l=lush(pos[1]+CY);t=open(f'{HERE}/{"out"}/levels/{LV}/art/shapes/{n}.dae').read()
+    if l>.25 and 'm1_verge' in t:open(f'{SH}/{n}.dae','w',newline='\n').write(t.replace('m1_verge','m1_verge_g' if l>.66 else 'm1_verge_m'));k+=1
+print(k,'road pieces with green edges')

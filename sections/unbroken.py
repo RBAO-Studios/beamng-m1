@@ -60,6 +60,8 @@ idx['paths']={k:sum(v if k=='nb' else v[::-1],[]) for k,v in paths.items()}
 from pool import need;idx['pool']=need(B,idx);print('plants kept ready',sum(idx['pool']))
 json.dump(idx,open(B+'/index.json','w'),separators=(',',':'));M['m1_treecards']={'name':'m1_treecards','mapTo':'m1_treecards','class':'Material','version':1.5,'persistentId':str(uuid.uuid5(uuid.UUID('6f1d7d1e-3b0c-4c53-9a77-0d1a5c0b7e10'),'treecards')),'Stages':[dict(baseColorMap='/levels/m1_unbroken/art/textures/m1_treecards_b.color.png',baseColorFactor=[.75,.75,.75,1],emissive=True,emissiveFactor=[.35,.35,.35],emissiveMap='/levels/m1_unbroken/art/textures/m1_treecards_b.color.png',emissiveIntensityNits=20000,opacityMap='/levels/m1_unbroken/art/textures/m1_treecards_o.data.png',metallicFactor=0,roughnessFactor=1),{},{},{}],'alphaTest':True,'alphaRef':115,'castShadows':False,'materialTag0':'m1'}
 g_=json.loads(json.dumps(M['m1_treecards']).replace('m1_treecards','m1_treecards_g'));g_['persistentId']=str(uuid.uuid5(uuid.UUID('6f1d7d1e-3b0c-4c53-9a77-0d1a5c0b7e10'),'treecards_g'));M['m1_treecards_g']=g_
+for q,f_ in(('g',[.74,.97,.50,1]),('m',[.86,.97,.74,1])):
+    v=json.loads(json.dumps(M['m1_verge']).replace('m1_verge"','m1_verge_'+q+'"'));v['Stages'][0]['baseColorFactor']=f_;v['persistentId']=str(uuid.uuid5(uuid.UUID('6f1d7d1e-3b0c-4c53-9a77-0d1a5c0b7e10'),'verge'+q));M['m1_verge_'+q]=v
 json.dump(M,open(B+'/art/m1.materials.json','w'),separators=(',',':'));json.dump(plants,open(B+'/art/plants.materials.json','w'))
 os.makedirs(B+'/art/forest',exist_ok=True);json.dump(items,open(B+'/art/forest/managedItemData.json','w'),indent=1)
 # the level itself: sky, start points, an empty forest

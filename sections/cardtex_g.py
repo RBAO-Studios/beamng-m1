@@ -67,11 +67,26 @@ def net():                                    # upper 40 percent roof, lower par
     im=im.filter(ImageFilter.GaussianBlur(9));d=ImageDraw.Draw(im)
     for i in range(5):x=n*(i+.5)/5;d.line([(x,r),(x,n)],fill=col((.48,.46,.42))[:3],width=4*Q)
     d.line([(0,r+6),(n,r+6)],fill=col((.55,.56,.55))[:3],width=4*Q);a=np.asarray(im,float)/255*(1+rng.normal(0,.03,(n,n,1)));return down(Image.fromarray((np.dstack([a.clip(0,1),np.ones((n,n))])*255).astype(np.uint8),'RGBA'))
+def leaf():                                   # tip at the right; torn edges
+    n=S*Q;im=Image.new('RGBA',(n,n),(0,0,0,0));d=ImageDraw.Draw(im);N=90;t=np.linspace(0,1,N+1);w=n*.47*np.sin(np.pi*np.clip(.05+t*.95,0,1))**.5
+    for s in(1,-1):
+        gap=0
+        for i in range(N):
+            if gap<=0 and rng.random()<.05:gap=rng.integers(1,3)
+            gap-=1;y0=n*.012*(1-t[i]);q=[(t[i]*n,n/2+s*y0),(t[i+1]*n,n/2+s*y0),(min(n,t[i+1]*n+w[i]*.22),n/2+s*w[i+1]),(min(n,t[i]*n+w[i]*.22),n/2+s*w[i])]
+            if gap>=0:q=[q[0],q[1],tuple((np.array(q[1])*.75+np.array(q[2])*.25)),tuple((np.array(q[0])*.75+np.array(q[3])*.25))]
+            d.polygon(q,fill=col((.42,.60,.15),(1.02 if s>0 else .9)*rng.uniform(.86,1.1)))
+    d.polygon([(0,n*.485),(n*.96,n*.497),(n*.96,n*.503),(0,n*.515)],fill=col((.66,.72,.38)));return down(im)
+def stem():
+    n=S*Q;im=Image.new('RGBA',(n,n),(0,0,0,0));d=ImageDraw.Draw(im)
+    for i in range(40):x=n*(.1+.8*i/40);d.rectangle([x,0,x+n*.022,n],fill=col([(.46,.52,.24),(.42,.42,.22),(.38,.30,.18)][rng.integers(3)],.6+.5*np.sin(np.pi*i/40)))
+    for i in range(14):x=rng.uniform(.05,.8)*n;y=rng.uniform(.1,.6)*n;d.polygon([(x,y),(x+n*.12,y),(x+n*.06+rng.uniform(-.1,.1)*n,y+n*rng.uniform(.2,.4))],fill=col((.44,.33,.18),rng.uniform(.6,1)))
+    return down(im)
 def fit(a,to,flat=.8):                        # average colour, and no dark edges under the see-through part
     a=K.tone(a.copy(),to,flat);m=a[...,3]>.35;c=a[m][:,:3].mean(0);im=Image.fromarray((np.where(m[...,None],a[...,:3],c).clip(0,1)*255).astype(np.uint8));bl=np.asarray(im.filter(ImageFilter.GaussianBlur(6)),float)/255;a[...,:3]=np.where(m[...,None],a[...,:3],bl);return a
 if __name__=='__main__':
     A=np.zeros((4*S,4*S,4))
     for i in range(4):A[:S,i*S:(i+1)*S]=fit(K.clump([1,.93,.97,.88][i]),(.064,.088,.032));A[S:2*S,i*S:(i+1)*S]=fit(rain([2,0,4,1][i]),[(.050,.088,.024),(.044,.076,.022),(.056,.094,.026),(.046,.080,.022)][i])
     for i in(0,1):A[2*S:3*S,2*i*S:2*(i+1)*S]=fit(bananas(),(.088,.150,.030),.9)
-    A[3*S:,:S]=fit(berries(),(.058,.098,.034));A[3*S:,S:2*S]=fit(net(),(.25,.285,.27),1.5);A[3*S:,2*S:]=A[3*S:,S:2*S].repeat(2,1) if 0 else np.concatenate([A[3*S:,S:2*S]]*2,1)
+    A[3*S:,:S]=fit(berries(),(.058,.098,.034));A[3*S:,S:2*S]=fit(net(),(.25,.285,.27),1.5);A[3*S:,2*S:3*S]=fit(leaf(),(.088,.150,.030),.9);A[3*S:,3*S:]=fit(stem(),(.10,.095,.04),.9)
     K.save(sys.argv[1],A);bg=np.array([.62,.72,.82]);v=A[...,:3]*A[...,3:]+bg*(1-A[...,3:]);Image.fromarray((np.clip(v,0,1)*255).astype(np.uint8)).resize((1200,1200)).save('/tmp/cards_g.png')
