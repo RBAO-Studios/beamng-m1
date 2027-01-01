@@ -138,7 +138,7 @@ end
 
 local function others()
   local r = {}
-  for _, v in ipairs(getAllVehicles()) do if v:getActive() then local p = v:getPosition(); r[#r + 1] = { p.x, p.y } end end
+  for _, v in ipairs(getAllVehicles()) do if v:getActive() then local p, s = v:getPosition(), v:getVelocity(); r[#r + 1] = { p.x, p.y, s.x, s.y } end end
   for _, r2 in ipairs(M.recent or {}) do r[#r + 1] = r2 end
   return r
 end
@@ -149,14 +149,19 @@ local function room(list, x, y)        -- metres to the next car
   return math.sqrt(d)
 end
 
--- Somebody coming up behind this place: a new car stands there for a second
-local function chased(list, q)
+-- How free a place in a lane is, as metres to spare: negative means too close. Somebody coming up behind needs time to brake,
+-- because a new car stands there for a second and a truck gets its trailer behind it.
+local function spareRoom(list, x, y, dx, dy)
+  local d = 300
   for _, p in ipairs(list) do
-    local x, y = q.x - p[1], q.y - p[2]
-    local f = x * q.dx + y * q.dy
-    if f > -10 and f < 110 and math.abs(x * q.dy - y * q.dx) < 12 then return true end
+    local rx, ry = p[1] - x, p[2] - y
+    local f, side = rx * dx + ry * dy, math.abs(rx * dy - ry * dx)
+    if side < 2.7 then
+      local v = (p[3] or 0) * dx + (p[4] or 0) * dy
+      if f >= 0 then d = math.min(d, f - 32) else d = math.min(d, -f - 45 - 2 * math.max(0, v)) end
+    elseif side < 5 then d = math.min(d, math.abs(f) - 22) end
   end
-  return false
+  return d
 end
 
 local function hidden(x, y, z)
@@ -200,37 +205,46 @@ local function pick(p)
   return n[p.own] * 0.45 <= n[other(p.own)] * 0.55 and p.own or other(p.own)
 end
 
--- A free, solid and if possible unseen place, 170 to 430 m from the player
+-- A free, solid and if possible unseen place in a lane, 170 to 430 m from the player (up to 530 m if it is crowded)
 local function place()
   local p = lanes and me()
   if not p then return end
   local first, cars = pick(p), others()
   local best, score, spare, most
-  for try = 1, 40 do
-    local side = try <= 16 and first or other(first)
-    local metres = NEAR + (FAR - NEAR) * math.random()
+  for try = 1, 70 do
+    local side = try <= 24 and first or try <= 40 and other(first) or math.random() < 0.5 and first or other(first)
+    local metres = NEAR + ((try > 40 and 530 or FAR) - NEAR) * math.random()
     if side == p.own then
       local ahead = p.speed > 12 or math.random() < 0.3                 -- behind a moving player a new car would never catch up
+      if try > 55 then ahead = math.random() < 0.5 end
       if ahead ~= p.with then metres = -metres end
     elseif p.with or p.speed < 12 then metres = -metres end             -- the other side: cars come towards the player
     local q = along(side, p[side][1], p[side][2], metres)
     if q then
-      local z = ground(q.x, q.y, q.z)
-      local free = room(cars, q.x, q.y)
-      if z and (not most or free > most) then spare, most = q, free; q.z = z end     -- if nothing else is left: the emptiest solid place
-      if z and free > 32 and not chased(cars, q) and math.sqrt((q.x - p.pos.x) ^ 2 + (q.y - p.pos.y) ^ 2) > 110 then
-        local s = (side == first and 2 or 0) + math.min(free, 60) / 60 + (hidden(q.x, q.y, q.z) and 1.5 or math.abs(metres) / FAR)
-        if not score or s > score then best, score = q, s; best.z = z end
-        if s > 4.4 then break end
+      local h = math.sqrt(q.dx ^ 2 + q.dy ^ 2)
+      q.lane = math.random() < 0.65 and 1 or math.random(1, q.lanes)    -- keep left
+      local lat = (q.lane - (q.lanes + 1) / 2) * 3.5
+      q.lx, q.ly = q.x + q.dy / h * lat, q.y - q.dx / h * lat
+      q.z = ground(q.lx, q.ly, q.z)
+      if q.z and math.sqrt((q.x - p.pos.x) ^ 2 + (q.y - p.pos.y) ^ 2) > 110 then
+        local free = spareRoom(cars, q.lx, q.ly, q.dx / h, q.dy / h)
+        if not most or free > most then spare, most = q, free end       -- if nothing else is left
+        if free >= 0 then
+          local s = (side == first and 2 or 0) + math.min(free, 60) / 60 + (hidden(q.lx, q.ly, q.z) and 1.5 or math.min(1, math.abs(metres) / FAR))
+          if not score or s > score then best, score = q, s end
+          if s > 4.4 then break end
+        end
       end
     end
+    if best and try >= 40 then break end
   end
-  best = best or spare
+  if not best then best, calls.tight = spare, (calls.tight or 0) + 1 end
   if best then
     M.recent = M.recent or {}
-    table.insert(M.recent, { best.x, best.y })
-    if #M.recent > 4 then table.remove(M.recent, 1) end
+    table.insert(M.recent, { best.lx, best.ly, best.dx * 15, best.dy * 15 })
+    if #M.recent > 3 then table.remove(M.recent, 1) end
   end
+  M.chosen = best
   return best
 end
 
@@ -330,6 +344,13 @@ local function install()
       return old(...)
     end
   end)
+  wrap(gameplay_traffic_trafficUtils, 'finalizeSpawnPoint', function(old)   -- the game would take any lane
+    return function(pos, ...)
+      local q = on and M.chosen
+      if q and pos and math.abs(pos.x - q.x) < 0.5 and math.abs(pos.y - q.y) < 0.5 then return vec3(q.lx, q.ly, q.z), vec3(q.dx, q.dy, q.dz) end
+      return old(pos, ...)
+    end
+  end)
   wrap(core_multiSpawn, 'spawnGroup', function(old)
     return function(group, amount, options, ...)
       if on and lanes and type(options) == 'table' and options.name == 'autoTraffic' and not options.customTransforms then
@@ -398,7 +419,7 @@ local function hitch(id)               -- makes a trailer for a truck
   local euro = truck:getJBeamFilename() == 'percheron'
   local list = euro and EURO or TRAILERS
   local c = list[(M.made + seen) % #list + 1]
-  local o = core_vehicles.spawnNewVehicle(c[1], { config = c[2], pos = vec3(q.x, q.y, q.z + 0.2), rot = quatFromDir(vec3(q.dx, q.dy, q.dz), vec3(0, 0, 1)), autoEnterVehicle = false, safeSpawn = false })
+  local o = core_vehicles.spawnNewVehicle(c[1], { config = c[2], pos = vec3(q.lx, q.ly, q.z + 0.2), rot = quatFromDir(vec3(q.dx, q.dy, q.dz), vec3(0, 0, 1)), autoEnterVehicle = false, safeSpawn = false })
   if not o then return end
   local tid = o:getID()
   local mine = coupler(tid, false)

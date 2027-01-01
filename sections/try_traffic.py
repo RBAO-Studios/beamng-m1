@@ -32,11 +32,11 @@ PAIRS={} core_trailerRespawn={getTrailerData=function() return PAIRS end}
 map={getMap=function() return {nodes=NODES} end,request=function(id) REQ=(REQ or 0)+1 end,reset=function(n) NODES=n;RESETS=(RESETS or 0)+1;m1_traffic.onNavgraphReloaded() end}
 STATE='off' LIST={} DATA={}
 m1_stream={info=function() return {frame=FRAME} end,wide=function(x) WIDE=x end}
-function respawn(id) local q=gameplay_traffic_trafficUtils.findSafeSpawnPoint(nil,nil,100,500,200) local v=W[id];v.p=vec3(q.pos.x,q.pos.y,q.pos.z);v.d=q.dir;v.s=5;v.n1=q.n1;v.n2=q.n2;SPOTS[#SPOTS+1]={q.pos.x,q.pos.y,q.pos.z,W[1].p.x,W[1].p.y,q.n1,q.n2,q.dir.x,q.dir.y};
+function respawn(id) local q=gameplay_traffic_trafficUtils.findSafeSpawnPoint(nil,nil,100,500,200) local v=W[id];local fp,fd=gameplay_traffic_trafficUtils.finalizeSpawnPoint(q.pos,q.dir,q.n1,q.n2,{});GAPS=GAPS or {};for _,w in pairs(W) do if w~=v and w.s>5 then local rx,ry=w.p.x-fp.x,w.p.y-fp.y;local f,l=rx*fd.x+ry*fd.y,math.abs(rx*fd.y-ry*fd.x);if f<0 and f>-45-2*w.s and l<2.7 then GAPS[#GAPS+1]=-f end end end;v.p=vec3(fp.x,fp.y,fp.z);v.d=fd;v.s=5;v.n1=q.n1;v.n2=q.n2;SPOTS[#SPOTS+1]={q.pos.x,q.pos.y,q.pos.z,W[1].p.x,W[1].p.y,q.n1,q.n2,q.dir.x,q.dir.y};
  m1_traffic.onVehicleResetted(id);local t=PAIRS[id];if t then W[t.trailerId].p=v.p;COUPLE=(COUPLE or 0)+1;if not FAIL then m1_traffic.onCouplerAttached(id,t.trailerId) end end end
 SPOTS={}
 gameplay_traffic={getState=function() return STATE end,getTrafficList=function() return LIST end,getTrafficData=function() return DATA end,onTrafficStarted=function() STARTS=(STARTS or 0)+1 end,forceTeleport=function(id) respawn(id) end}
-gameplay_traffic_trafficUtils={createTrafficGroup=function(n) local r={} for i=1,EMPTY and 0 or n do r[i]={model='simple_traffic',config='covet_base'} end return r end,findSafeSpawnPoint=function() error('game finder used') end}
+gameplay_traffic_trafficUtils={createTrafficGroup=function(n) local r={} for i=1,EMPTY and 0 or n do r[i]={model='simple_traffic',config='covet_base'} end return r end,findSafeSpawnPoint=function() error('game finder used') end,finalizeSpawnPoint=function() error('game lane used') end}
 core_multiSpawn={spawnGroup=function(gr,n,o) assert(o.customTransforms and #o.customTransforms>=n);local ids={} for i=1,n do local v=mk(gr[i].model,gr[i].config,o.customTransforms[i].pos,o.customTransforms[i].rot);ids[i]=v.id;LIST[i]=v.id;DATA[v.id]={respawn={activeRadius=80},state='active'} end;STATE='on';m1_traffic.onVehicleGroupSpawned(ids,1,'autoTraffic');return 1 end}
 extensions={load=function() end}
 m1_traffic=assert((loadstring or load)([==['''+open('traffic.lua').read()+''']==]))()
@@ -62,7 +62,7 @@ for side,a in(('nb',5),('sb',13),('nb',13)):
             if v.id==1:continue
             v.p=g.vec3(v.p.x+v.d.x*v.s*.66,v.p.y+v.d.y*v.s*.66,v.p.z)
     i=T.info();print(side,'join',a,{k:(dict(v) if hasattr(v,'keys') else v) for k,v in i.items()},'vehicles',len(list(g.W.keys())),'resets',g.RESETS,'starts',g.STARTS,'coupled',g.COUPLE,'pushes',g.KICKS)
-S=[list(s.values()) for s in g.SPOTS.values()];D2=[np.hypot(s[0]-s[3],s[1]-s[4]) for s in S];print('places',len(S),'distance',round(min(D2)),round(max(D2)),'sides',{k:sum(k in s[5] for s in S) for k in('_nb_','_sb_')})
+S=[list(s.values()) for s in g.SPOTS.values()];D2=[np.hypot(s[0]-s[3],s[1]-s[4]) for s in S];print('placed in front of somebody',[round(x) for x in (g.GAPS.values() if g.GAPS else [])]);print('places',len(S),'distance',round(min(D2)),round(max(D2)),'sides',{k:sum(k in s[5] for s in S) for k in('_nb_','_sb_')})
 g.FAIL=True;K=[T.info().trailers]
 for v in list(g.LIST.values()):g.gameplay_traffic.forceTeleport(v)
 for _,t in g.PAIRS.items():pass
