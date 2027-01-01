@@ -1,5 +1,5 @@
 M1 UNBROKEN: WAHROONGA TO BRISBANE (playtest version, 1 January 2027)
-A BeamNG.drive map by RBAO Studio Development
+A BeamNG.drive map by RBAO Studio Development and Claude (Anthropic)
 908 km each way at true 1:1 scale, without loading screens on the way.
 Made and tested with BeamNG.drive 0.41.
 
@@ -16,21 +16,27 @@ GOOD TO KNOW
 - The first drive through each area stutters, with pauses of up to half a second, while the game
   converts the road. That is normal. The second time over the same road is much smoother,
   so please judge the smoothness on a second drive.
-- There is no AI traffic. Parked cars beside the road are only scenery.
+- AI traffic: open the radial menu, choose Traffic, then spawn traffic. Cars come after about 15 seconds, on both
+  sides of the motorway. About one in three is a truck, and most of those pull a trailer. The number of cars is set in
+  the game's traffic settings. Traffic stays on the motorway: it does not use ramps or side roads.
+- Parked cars beside the road are only scenery.
 - The map ends at Bald Hills, on the north side of Brisbane.
-- On a GTX 1060 6GB and Ryzen 5 1600X it runs at about 35 to 45 fps.
+- On a GTX 1060 6GB and Ryzen 5 1600X it runs at about 30 to 45 fps, and about 25 to 30 fps with 7 traffic cars.
 
 WHAT TO TEST
 - Joins: about every 65 km the map moves its centre under you. Did you feel or see anything?
 - Tunnels, bridges, ramps and rest areas: bumps, gaps, signs or trees in the way.
 - Resetting or recovering the car, and night driving.
+- Traffic: cars or trucks that get stuck, crash, or behave oddly, above all near ramps and joins.
 - Long drives, trailers and your own modded cars.
 
 HOW TO REPORT
 Say where you were (town or exit, northbound or southbound), what you were driving, and add a screenshot.
 Also say your graphics card, and how smooth it was.
 
-CREDITS
+TERMS AND CREDITS
+Free to play. Terms: https://github.com/RBAO-Studios/beamng-m1/blob/main/LICENSE.md
+Full credits: https://github.com/RBAO-Studios/beamng-m1/blob/main/CREDITS.md
 Roads and places: (c) OpenStreetMap contributors, Open Database License (ODbL), openstreetmap.org/copyright
 Rest areas and buildings: Overture Maps Foundation, overturemaps.org
 Elevation: Geoscience Australia and NSW Spatial Services (CC BY 4.0)
