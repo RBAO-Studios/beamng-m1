@@ -86,7 +86,7 @@ for q in idx['spawns']:
 items_('MissionGroup/PlayerDropPoints',rows)
 a,b=R[SEC[0]-1]['title'].split(' to ')[0],R[SEC[-1]-1]['title'].split(' to ')[1];km=sum((R[j-1]['nb'][1]-R[j-1]['nb'][0])/1000 for j in SEC)
 I=json.load(open(f'{H}/out/levels/{lv(SEC[0])}/info.json'));I.update(title=f'M1 unbroken: {a} to {b}',defaultSpawnPointName=idx['spawns'][0]['name'],features=f'{a} to {b}',spawnPoints=[dict(objectname=s['name'],translationId=s['title'],description=s['desc'],preview='preview.jpg') for s in idx['spawns']],description=re.sub(r'Section \d.*?each way',f'{a} to {b}, {km:.0f} km each way without a loading screen',I['description']))
-json.dump(I,open(B+'/info.json','w'),indent=2,ensure_ascii=False);shutil.copy(f'{H}/out/levels/{lv(SEC[0])}/preview.jpg',B+'/preview.jpg')
+I['roadRules']=dict(rightHandDrive=True,turnOnRed=False);json.dump(I,open(B+'/info.json','w'),indent=2,ensure_ascii=False);shutil.copy(f'{H}/out/levels/{lv(SEC[0])}/preview.jpg',B+'/preview.jpg')
 os.makedirs(f'{OUT}/lua/ge/extensions/m1',exist_ok=True);shutil.copy('stream.lua',f'{OUT}/lua/ge/extensions/m1/stream.lua');shutil.copy('stream_trees.lua',f'{OUT}/lua/ge/extensions/m1/streamTrees.lua')
-shutil.copy('mainLevel_u.lua',B+'/mainLevel.lua')
+shutil.copy('mainLevel_u.lua',B+'/mainLevel.lua');shutil.copy('traffic.lua',f'{OUT}/lua/ge/extensions/m1/traffic.lua')   # lanes.py makes traffic/*.json
 print(len(idx['pieces']),'pieces',len(idx['cells']),'squares of plants',len(M),'materials')

@@ -9,5 +9,5 @@ elif 0:pass
 else:
     pack('m1_unbroken_signs',[(f,os.path.relpath(f,root)) for f in glob.glob(f'{root}/levels/m1_unbroken/art/shapes/r*/sign_*.dae')])   # signs moved off the ramps
     import filecmp
-    for a,b in(('stream.lua','lua/ge/extensions/m1/stream.lua'),('stream_trees.lua','lua/ge/extensions/m1/streamTrees.lua'),('mainLevel_u.lua','levels/m1_unbroken/mainLevel.lua')):assert filecmp.cmp(a,f'{root}/{b}',False),(a,'is newer than the built copy')
+    for a,b in(('stream.lua','lua/ge/extensions/m1/stream.lua'),('stream_trees.lua','lua/ge/extensions/m1/streamTrees.lua'),('traffic.lua','lua/ge/extensions/m1/traffic.lua'),('mainLevel_u.lua','levels/m1_unbroken/mainLevel.lua')):assert filecmp.cmp(a,f'{root}/{b}',False),(a,'is newer than the built copy')
     F=[(os.path.join(a,f),os.path.relpath(os.path.join(a,f),root)) for d in('levels/m1_unbroken','lua') for a,_,fs in os.walk(root+'/'+d) for f in fs if not f.startswith(('joined_','single_','cards_','crops_'))];pack('m1_unbroken',[g for g in F if '/shapes/' not in g[1] or '/shapes/plants/' in g[1]])

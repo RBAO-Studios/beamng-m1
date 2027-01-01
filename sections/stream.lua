@@ -8,6 +8,7 @@ local MAKE = { ground = 9000, far = 17000, road = 7000, barrier = 3500, sign = 3
 M.STRIP = 480                           -- picture trees beside the road are hidden nearer than this: the real ones stand there
 local SPARE = 700                       -- a piece goes this much later than it comes
 local SOLID, SOLIDOFF = 420, 700        -- metres to the edge of a piece: solid from here, not solid again from there
+local WIDE, WIDEOFF = 700, 950          -- the same while there is traffic: cars come from further away than the player's own ground
 local JOIN = 7000                       -- the next frame is prepared from this distance before the line
 local PAST = 150                        -- the car changes frame this far behind the line, so it does not flip on the line itself
 local TREES, TREESOFF = 1700, 2100
@@ -147,6 +148,18 @@ local function rebuild()
   M.built = clock
 end
 
+-- Solid ground further out, for traffic. Done at once when it is switched on.
+local usual, usualOff = SOLID, SOLIDOFF
+function M.wide(on)
+  local want = on and WIDE or usual
+  if SOLID == want then return end
+  SOLID, SOLIDOFF = want, on and WIDEOFF or usualOff
+  local veh, set = getPlayerVehicle(0), sets and frame and sets[frame]
+  if not on or not set or not veh then return end
+  local p = veh:getPosition()
+  if solidify(set, p.x, p.y, true) then rebuild() end
+end
+
 -- Everything around a place at once: at the start, and when the car is put somewhere else.
 local function fill(set, x, y)
   scan(set, x, y)
@@ -179,6 +192,7 @@ local function shift(veh, to)
   frame = to
   M.last = nil
   if m1_map then m1_map.setSection(index.sections[to].number) end
+  if m1_traffic then m1_traffic.moved(to) end
   M.shifts = (M.shifts or 0) + 1
   M.quiet = 3                          -- the game reports a wild speed for a frame after the move
 end
@@ -227,6 +241,7 @@ function M.place(f, pos, dir)           -- puts the car at a place in any sectio
   fill(sets[f], pos.x, pos.y)
   rebuild()
   spawn.safeTeleport(veh, pos, quatFromDir(dir, vec3(0, 0, 1)))
+  if m1_traffic then m1_traffic.moved(f) end
   homes[#homes + 1] = { f = f, x = pos.x, y = pos.y, z = pos.z }
   if #homes > 20 then table.remove(homes, 1) end
   M.last = nil

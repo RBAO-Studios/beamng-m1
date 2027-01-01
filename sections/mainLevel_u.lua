@@ -112,6 +112,8 @@ function M.onClientStartMission()
   m1_streamTrees.start(data)
   m1_stream.error = nil
   m1_stream.start(data)
+  extensions.load('m1_traffic')
+  if m1_traffic then m1_traffic.start() end
   if m1_map then
     m1_map.unbroken = true
     m1_map.onOtherSection = function(target)
@@ -128,6 +130,7 @@ end
 
 function M.onClientEndMission()
   finishRun()
+  if m1_traffic then m1_traffic.stop() end
   if m1_stream then m1_stream.stop() end
   if m1_map then m1_map.onOtherSection = nil; m1_map.unbroken = nil end
   data, report = nil, nil

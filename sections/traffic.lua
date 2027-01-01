@@ -1,0 +1,540 @@
+-- M1 unbroken: traffic for the game's own "Spawn traffic" button.
+-- Gives the game both carriageways as its road network (this level has no road objects), places cars only where the ground is solid,
+-- keeps them going when the map changes its centre, and mixes in trucks with trailers. Nothing outside this level is changed.
+local M = {}
+
+local TRUCKS = 3                       -- every third vehicle is a truck
+local NEAR, FAR = 170, 430             -- metres from the player where cars appear
+local LOST = 560                       -- further away than this a car is brought back (the ground is solid for about 600 m)
+local KMH = 1 / 3.6
+
+local TRACTORS = {
+  { 'us_semi', 't83_sleeper' }, { 'percheron', 's310_fifthwheel_m', true }, { 'us_semi', 'tc83_longhaul' },
+  { 'percheron', 'l370_4x2_fifthwheel_A', true }, { 'us_semi', 't83_longhaul' }, { 'us_semi', 'tc83_ext' },
+}
+local RIGIDS = { { 'md_series', 'md_60_cargobox' }, { 'percheron', 's310_4x2_box_A' }, { 'us_semi', 'tc83s_tanker' }, { 'md_series', 'md_60_flatbed' }, { 'us_semi', 'tc82s_cargobox' } }
+local TRAILERS = { { 'dryvan', '53ft' }, { 'tanker', 'petroleum_3' }, { 'dryvan', '48ft' }, { 'flatbed', '48ft_wood' }, { 'tanker', 'milk_3' } }
+local EURO = { { 'eu_trailers', 'box3a' }, { 'eu_trailers', 'flatbed3a_container_40ft' } }
+
+local on, lanes, frame, dirty, ready
+local clock = 0
+local wraps, trailers, queue, checks, kicks, calls = {}, {}, {}, {}, {}, {}
+local seen = 0
+
+local function object(id) if getObjectByID then return getObjectByID(id) end return be:getObjectByID(id) end
+local function state() return gameplay_traffic and gameplay_traffic.getState() or 'off' end
+local function busy() return state() ~= 'off' or (gameplay_traffic and #gameplay_traffic.getTrafficList() > 0) end
+
+-- ---------------------------------------------------------------- road network
+
+local function name(f, side, i) return string.format('m1_%d_%s_%d', f, side, i) end
+
+-- The game empties the table it was given before, so every call makes a new one.
+local function network(f)
+  local nodes = {}
+  for _, side in ipairs({ 'nb', 'sb' }) do
+    local list = lanes[side]
+    for i, p in ipairs(list) do nodes[name(f, side, i)] = { pos = vec3(p[1], p[2], p[3]), radius = p[4] * 1.75, links = {} } end
+    for i = 1, #list - 1 do
+      local a, b = name(f, side, i), name(f, side, i + 1)
+      local p, q = list[i], list[i + 1]
+      nodes[b].links[a] = {
+        inNode = a, outNode = b, inPos = vec3(p[1], p[2], p[3]), outPos = vec3(q[1], q[2], q[3]), inRadius = p[4] * 1.75, outRadius = q[4] * 1.75,
+        drivability = 1, oneWay = true, lanes = string.rep('+', math.min(p[4], q[4])), speedLimit = p[5] * KMH, hiddenInNavi = true,
+      }
+    end
+  end
+  return nodes
+end
+
+local function load(f)
+  if frame ~= f or not lanes then
+    lanes = jsonReadFile('/levels/m1_unbroken/traffic/' .. f .. '.json')
+    frame = f
+    dirty = true
+  end
+end
+
+local function apply()
+  if not lanes or not map or not map.reset then return end
+  dirty = false
+  local t = hptimer()
+  map.reset(network(frame))
+  for _, v in ipairs(getAllVehicles()) do map.request(v:getID(), -1) end
+  if state() == 'on' and gameplay_traffic.onTrafficStarted then gameplay_traffic.onTrafficStarted() end   -- it keeps its own pointer to the network
+  M.cost = t:stop()
+  M.resets = (M.resets or 0) + 1
+  log('I', 'm1_traffic', string.format('road network of section %d: %d + %d points, %.0f ms', frame, #lanes.nb, #lanes.sb, M.cost))
+end
+
+function M.onNavgraphReloaded()        -- the game has built its own, empty network: put ours back in the next frame
+  if not on then return end
+  ready = true
+  local m = map.getMap and map.getMap()
+  if not (frame and m and m.nodes and m.nodes[name(frame, 'nb', 1)]) then dirty = true end
+end
+
+-- ---------------------------------------------------------------- places on the road
+
+-- Nearest point of a carriageway: index of the piece, metres along it, distance
+local function nearest(side, x, y)
+  local list, best, bd = lanes[side], 1, math.huge
+  for i = 1, #list do
+    local p = list[i]
+    local d = (p[1] - x) ^ 2 + (p[2] - y) ^ 2
+    if d < bd then best, bd = i, d end
+  end
+  local bi, bt, be2 = best, 0, math.huge
+  for i = math.max(1, best - 1), math.min(#list - 1, best) do
+    local p, q = list[i], list[i + 1]
+    local dx, dy = q[1] - p[1], q[2] - p[2]
+    local l2 = dx * dx + dy * dy
+    local t = math.max(0, math.min(1, ((x - p[1]) * dx + (y - p[2]) * dy) / l2))
+    local d = (p[1] + dx * t - x) ^ 2 + (p[2] + dy * t - y) ^ 2
+    if d < be2 then bi, bt, be2 = i, t * math.sqrt(l2), d end
+  end
+  return bi, bt, math.sqrt(be2)
+end
+
+-- The place so many metres further along (or back, if negative), in the middle of the carriageway
+local function along(side, i, t, metres)
+  local list = lanes[side]
+  t = t + metres
+  while true do
+    if i < 1 or i >= #list then return nil end
+    local p, q = list[i], list[i + 1]
+    local l = math.sqrt((q[1] - p[1]) ^ 2 + (q[2] - p[2]) ^ 2)
+    if t < 0 then
+      i = i - 1
+      if i < 1 then return nil end
+      t = t + math.sqrt((list[i + 1][1] - list[i][1]) ^ 2 + (list[i + 1][2] - list[i][2]) ^ 2)
+    elseif t > l then t, i = t - l, i + 1
+    else
+      local k = t / l
+      local dz = q[3] - p[3]
+      local n = math.sqrt(l * l + dz * dz)
+      return { x = p[1] + (q[1] - p[1]) * k, y = p[2] + (q[2] - p[2]) * k, z = p[3] + dz * k, dx = (q[1] - p[1]) / n, dy = (q[2] - p[2]) / n, dz = dz / n, i = i, lanes = math.min(p[4], q[4]), side = side }
+    end
+  end
+end
+
+-- Height of the solid road at a place, or nil where the ground is not solid
+local function ground(x, y, z)
+  local d = castRayStatic(vec3(x, y, z + 3), vec3(0, 0, -1), 8)
+  if d and d > 0.5 and d < 6 then return z + 3 - d end
+end
+
+local function others()
+  local r = {}
+  for _, v in ipairs(getAllVehicles()) do if v:getActive() then local p = v:getPosition(); r[#r + 1] = { p.x, p.y } end end
+  for _, r2 in ipairs(M.recent or {}) do r[#r + 1] = r2 end
+  return r
+end
+
+local function room(list, x, y)        -- metres to the next car
+  local d = math.huge
+  for _, p in ipairs(list) do d = math.min(d, (p[1] - x) ^ 2 + (p[2] - y) ^ 2) end
+  return math.sqrt(d)
+end
+
+local function hidden(x, y, z)
+  local c = core_camera.getPosition()
+  local dx, dy, dz = x - c.x, y - c.y, z + 1.5 - c.z
+  local l = math.sqrt(dx * dx + dy * dy + dz * dz)
+  if l < 5 then return false end
+  return castRayStatic(vec3(c.x, c.y, c.z), vec3(dx / l, dy / l, dz / l), l) < l - 3
+end
+
+local function me()                    -- the player: place, carriageway, sense of travel on it, speed
+  local veh = getPlayerVehicle(0)
+  if not veh then return end
+  local p, v, d = veh:getPosition(), veh:getVelocity(), veh:getDirectionVector()
+  local i1, t1, d1 = nearest('nb', p.x, p.y)
+  local i2, t2, d2 = nearest('sb', p.x, p.y)
+  local own = d1 <= d2 and 'nb' or 'sb'
+  local r = { pos = p, speed = math.min(v:length(), 90), own = own, nb = { i1, t1 }, sb = { i2, t2 }, away = math.min(d1, d2) }
+  local q = along(own, r[own][1], r[own][2], 0)
+  r.with = not q or (q.dx * d.x + q.dy * d.y) >= 0      -- false: driving against the traffic
+  return r
+end
+
+local function other(side) return side == 'nb' and 'sb' or 'nb' end
+
+-- Which carriageway needs a car most: a little more than half on the player's side
+local function pick(p)
+  local n = { nb = 0, sb = 0 }
+  for _, id in ipairs(gameplay_traffic.getTrafficList()) do
+    local v = object(id)
+    if v and v:getActive() then
+      local q = v:getPosition()
+      if math.abs(q.x - p.pos.x) < LOST and math.abs(q.y - p.pos.y) < LOST then
+        local _, _, a = nearest('nb', q.x, q.y)
+        local _, _, b = nearest('sb', q.x, q.y)
+        local s = a <= b and 'nb' or 'sb'
+        n[s] = n[s] + 1
+      end
+    end
+  end
+  return n[p.own] * 0.45 <= n[other(p.own)] * 0.55 and p.own or other(p.own)
+end
+
+-- A free, solid and if possible unseen place, 170 to 430 m from the player
+local function place()
+  local p = lanes and me()
+  if not p then return end
+  local first, cars = pick(p), others()
+  local best, score
+  for try = 1, 24 do
+    local side = try <= 16 and first or other(first)
+    local metres = NEAR + (FAR - NEAR) * math.random()
+    if side == p.own then
+      local ahead = p.speed > 12 or math.random() < 0.3                 -- behind a moving player a new car would never catch up
+      if ahead ~= p.with then metres = -metres end
+    elseif p.with or p.speed < 12 then metres = -metres end             -- the other side: cars come towards the player
+    local q = along(side, p[side][1], p[side][2], metres)
+    if q then
+      local z = ground(q.x, q.y, q.z)
+      local free = room(cars, q.x, q.y)
+      if z and free > 25 and math.sqrt((q.x - p.pos.x) ^ 2 + (q.y - p.pos.y) ^ 2) > 110 then
+        local s = (side == first and 2 or 0) + math.min(free, 60) / 60 + (hidden(q.x, q.y, q.z) and 1.5 or math.abs(metres) / FAR)
+        if not score or s > score then best, score = q, s; best.z = z end
+        if s > 4.4 then break end
+      end
+    end
+  end
+  if best then
+    M.recent = M.recent or {}
+    table.insert(M.recent, { best.x, best.y })
+    if #M.recent > 4 then table.remove(M.recent, 1) end
+  end
+  return best
+end
+
+-- Places for the first cars: both ways, 45 m apart in each lane
+local function grid(count)
+  local p = me()
+  if not p then return end
+  local list, cars = {}, others()
+  for m = 80, FAR + 40, 45 do
+    for _, side in ipairs({ p.own, other(p.own) }) do
+      for _, sense in ipairs({ 1, -1 }) do
+        local base = along(side, p[side][1], p[side][2], sense * m)
+        for l = 1, base and math.min(base.lanes, 3) or 0 do
+          local q = along(side, p[side][1], p[side][2], sense * m + (l % 2) * 20)
+          if q and l <= q.lanes then
+            local lat = (l - (q.lanes + 1) / 2) * 3.5                    -- lane 1 is the left one
+            local n = math.sqrt(q.dx ^ 2 + q.dy ^ 2)
+            local x, y = q.x + q.dy / n * lat, q.y - q.dx / n * lat
+            local z = ground(x, y, q.z)
+            if z and room(cars, x, y) > 30 then list[#list + 1] = { o = m + l * 200, pos = vec3(x, y, z + 0.1), rot = quatFromDir(vec3(q.dx, q.dy, q.dz), vec3(0, 0, 1)) } end
+          end
+        end
+      end
+    end
+  end
+  table.sort(list, function(a, b) return a.o < b.o end)                 -- left lanes first, near ones first
+  if #list == 0 then return end
+  local out = {}
+  for i = 1, math.min(#list, count) do out[i] = { pos = list[i].pos, rot = list[i].rot } end
+  return out
+end
+
+-- ---------------------------------------------------------------- the game's own functions, on this level only
+
+local function wrap(ext, key, make)
+  if not ext or not ext[key] then return end
+  for _, w in ipairs(wraps) do if w.ext == ext and w.key == key then return end end
+  local w = { ext = ext, key = key, old = ext[key] }
+  w.new = make(w.old)
+  ext[key] = w.new
+  wraps[#wraps + 1] = w
+end
+
+local function unwrap()
+  for _, w in ipairs(wraps) do if w.ext[w.key] == w.new then w.ext[w.key] = w.old end end
+  wraps = {}
+end
+
+local function safe(what, f, ...)      -- an error in here must never stop the game's own spawning
+  local ok, r = pcall(f, ...)
+  if ok then return r end
+  M.error = what .. ': ' .. tostring(r)
+  log('E', 'm1_traffic', M.error)
+end
+
+local function mix(group)
+  if type(group) ~= 'table' then return group end
+  local n, k, r = #group, 0, 0
+  for i = 2, n, TRUCKS do
+    if i < n or n == 2 then
+      k = k + 1
+      local c
+      if k % 3 == 0 then r = r + 1; c = RIGIDS[(r + seen - 1) % #RIGIDS + 1] else c = TRACTORS[(k + seen - 1) % #TRACTORS + 1] end
+      group[i] = { model = c[1], config = c[2] }
+    end
+  end
+  seen = seen + 1
+  return group
+end
+
+local function install()
+  wrap(gameplay_traffic_trafficUtils, 'createTrafficGroup', function(old)
+    return function(...)
+      local group = old(...)
+      if on then
+        safe('prepare', function()
+          load(m1_stream.info().frame or 1)
+          if dirty then apply() end
+          m1_stream.wide(true)
+        end)
+        safe('trucks', mix, group)
+      end
+      return group
+    end
+  end)
+  wrap(gameplay_traffic_trafficUtils, 'findSafeSpawnPoint', function(old)
+    return function(...)
+      local q = on and lanes and safe('place', place)
+      if q then
+        calls.own = (calls.own or 0) + 1
+        return { pos = vec3(q.x, q.y, q.z), dir = vec3(q.dx, q.dy, q.dz), n1 = name(frame, q.side, q.i), n2 = name(frame, q.side, q.i + 1) }, true
+      end
+      calls.game = (calls.game or 0) + 1
+      return old(...)
+    end
+  end)
+  wrap(core_multiSpawn, 'spawnGroup', function(old)
+    return function(group, amount, options, ...)
+      if on and lanes and type(options) == 'table' and options.name == 'autoTraffic' and not options.customTransforms then
+        local n = tonumber(amount) or #group
+        local list = safe('grid', grid, n)
+        if list then
+          options.customTransforms = list
+          if #list < n then amount = #list end
+        end
+      end
+      return old(group, amount, options, ...)
+    end
+  end)
+end
+
+-- ---------------------------------------------------------------- trailers
+
+local COUPLER = 'fifthwheel_v2'
+
+-- The node of the fifth wheel (plate on a tractor) or of the kingpin under a trailer
+local function coupler(id, plate)
+  for node, c in pairs(core_vehicles.getCouplerOffset(id, COUPLER) or {}) do
+    if plate and c.couplerTag == COUPLER or not plate and c.couplerTag ~= COUPLER then return node end
+  end
+end
+
+function M.onVehicleGroupSpawned(ids, _, group)
+  if not on or group ~= 'autoTraffic' then return end
+  for _, id in ipairs(ids) do
+    local v = object(id)
+    if v and not trailers[id] and coupler(id, true) then queue[#queue + 1] = { id = id, at = clock + 1 + #queue * 0.7 } end
+  end
+end
+
+local function pair(id)                -- the game's own list of coupled pairs: it places the trailer again whenever the truck is placed
+  local t = trailers[id]
+  local list = core_trailerRespawn and core_trailerRespawn.getTrailerData()
+  if t and list and not list[id] then list[id] = { trailerId = t.id, node = t.node, trailerNode = t.trailerNode } end
+end
+
+local function send(id)                -- brings a car back to the player
+  local p = getPlayerVehicle(0)
+  if p then gameplay_traffic.forceTeleport(id, p:getPosition(), p:getDirectionVector(), NEAR, FAR) end
+end
+
+local function forget(id, delete)
+  local t = trailers[id]
+  trailers[id], checks[id] = nil, nil
+  local list = core_trailerRespawn and core_trailerRespawn.getTrailerData()
+  if list then list[id] = nil end
+  local d = gameplay_traffic and gameplay_traffic.getTrafficData()[id]
+  if d then d.hasTrailer = false end
+  local o = delete and t and object(t.id)
+  if o then o:delete() end
+end
+
+local function hitch(id)               -- makes a trailer for a truck
+  local truck = object(id)
+  local d = gameplay_traffic.getTrafficData()[id]
+  if not truck or not d then return end
+  local node = coupler(id, true)
+  if not node then return end
+  local q = place()
+  if not q then return 'later' end
+  M.made = (M.made or 0) + 1
+  local euro = truck:getJBeamFilename() == 'percheron'
+  local list = euro and EURO or TRAILERS
+  local c = list[(M.made + seen) % #list + 1]
+  local o = core_vehicles.spawnNewVehicle(c[1], { config = c[2], pos = vec3(q.x, q.y, q.z + 0.2), rot = quatFromDir(vec3(q.dx, q.dy, q.dz), vec3(0, 0, 1)), autoEnterVehicle = false, safeSpawn = false })
+  if not o then return end
+  local tid = o:getID()
+  local mine = coupler(tid, false)
+  if not mine then o:delete(); log('W', 'm1_traffic', c[1] .. ' ' .. c[2] .. ' has no kingpin'); return end
+  o:setDynDataFieldbyName('isTraffic', 0, 'true')
+  o.playerUsable = false
+  if gameplay_walk and gameplay_walk.addVehicleToBlacklist then gameplay_walk.addVehicleToBlacklist(tid) end
+  trailers[id] = { id = tid, node = node, trailerNode = mine, fails = 0, attached = false }
+  d.hasTrailer = true
+  checks[id] = { at = clock + 0.3, go = true }
+end
+
+local function owner(tid) for id, t in pairs(trailers) do if t.id == tid then return id, t end end end
+
+local function coupled(a, b, yes)
+  local t = trailers[a] and trailers[a].id == b and trailers[a] or trailers[b] and trailers[b].id == a and trailers[b]
+  if t then t.attached = yes; if yes then t.fails = 0; M.coupled = (M.coupled or 0) + 1 end end
+end
+function M.onCouplerAttached(a, b) if on then coupled(a, b, true) end end
+function M.onCouplerDetached(a, b) if on then coupled(a, b, false) end end
+
+local function listed(id)
+  for _, i in ipairs(gameplay_traffic and gameplay_traffic.getTrafficList() or {}) do if i == id then return true end end
+end
+
+function M.onVehicleResetted(id)       -- a traffic car has been placed again
+  if not on or not listed(id) then return end
+  kicks[id] = clock + (trailers[id] and 1 or 0.7)
+  if trailers[id] then pair(id); checks[id] = { at = clock + 4 } end
+end
+
+function M.onVehicleDestroyed(id)
+  if not on then return end
+  kicks[id] = nil
+  if trailers[id] then M.orphans = M.orphans or {}; table.insert(M.orphans, trailers[id].id); trailers[id], checks[id] = nil, nil end
+  local o = owner(id)
+  if o then forget(o) end
+end
+
+-- Cars start with the speed of the road, not from standing in front of everyone. The trailer gets the same push.
+local function push(v, d, speed) v:queueLuaCommand(string.format('thrusters.applyVelocity(vec3(%f, %f, %f), 0.25)', d.x * speed, d.y * speed, d.z * speed)) end
+
+local function kick(id)
+  local v = object(id)
+  if not v or not v:getActive() then return end
+  local t = trailers[id]
+  if t and not t.attached then return end
+  local d, now = v:getDirectionVector(), v:getVelocity():length()
+  local add = (t and 19 or 23) - now
+  if add < 3 or now > 50 then return end
+  push(v, d, add)
+  local o = t and object(t.id)
+  if o then push(o, d, add) end
+end
+
+-- ---------------------------------------------------------------- every frame
+
+function M.moved(f)                    -- from m1_stream: the map has a new centre, all cars have been moved along
+  if not on then return end
+  load(f)
+  M.recent = nil
+  if busy() and dirty then apply() end
+end
+
+local watch, last = 0, {}
+local function update(dt)
+  clock = clock + dt
+  local f = m1_stream and m1_stream.info().frame
+  if not f then return end
+  if f ~= frame then load(f) end
+  local veh = getPlayerVehicle(0)
+  if not veh then return end
+  if dirty and (ready or clock > 4) and (busy() or veh:getVelocity():length() < 3) then apply() end
+  for id, at in pairs(kicks) do if clock > at then kicks[id] = nil; kick(id) end end
+  if M.orphans then
+    for _, id in ipairs(M.orphans) do local o = object(id); if o then o:delete() end end
+    M.orphans = nil
+  end
+  if state() == 'on' and queue[1] and clock > queue[1].at then
+    local q = table.remove(queue, 1)
+    if hitch(q.id) == 'later' then q.at, q.n = clock + 2, (q.n or 0) + 1; if q.n < 10 then queue[#queue + 1] = q end end
+  end
+  for id, c in pairs(checks) do
+    if clock > c.at then
+      checks[id] = nil
+      local t = trailers[id]
+      if t and c.go then pair(id); send(id)                             -- truck and trailer go to a free place together
+      elseif t and not t.attached then
+        t.fails = t.fails + 1
+        if t.fails >= 3 then log('W', 'm1_traffic', 'trailer does not couple, removed'); forget(id, true)
+        else pair(id); checks[id] = { at = clock + 5 }; send(id) end
+      end
+    end
+  end
+  local data = gameplay_traffic and gameplay_traffic.getTrafficData() or {}
+  for id, t in pairs(trailers) do                                       -- the game fades a truck in and out, but not its trailer
+    local d, o = data[id], object(t.id)
+    local a = d and (d.state == 'fadeOut' or d.state == 'fadeIn') and tonumber(d.alpha) or 1
+    if o and a ~= t.alpha then t.alpha = a; o:setMeshAlpha(a, '') end
+  end
+  watch = watch + dt
+  if watch < 0.25 then return end
+  watch = 0
+  local active = busy()
+  if active ~= M.active then M.active = active; m1_stream.wide(active) end
+  if state() ~= 'on' then return end
+  local p, d = veh:getPosition(), veh:getDirectionVector()
+  for _, id in ipairs(gameplay_traffic.getTrafficList()) do             -- the game would take away cars 260 m ahead: too near on a motorway
+    local v, t = object(id), data[id]
+    if v and t and t.respawn and t.respawn.activeRadius and t.respawn.activeRadius < 320 then
+      local q = v:getPosition()
+      if (q.x - p.x) * d.x + (q.y - p.y) * d.y > 0 then t.respawn.activeRadius = 320 end
+    end
+  end
+  for _, id in ipairs(gameplay_traffic.getTrafficList()) do             -- one car at a time: those left behind or fallen off the solid ground
+    local v = object(id)
+    if v and v:getActive() and clock - (last[id] or -99) > 4 then
+      local q = v:getPosition()
+      if math.sqrt((q.x - p.x) ^ 2 + (q.y - p.y) ^ 2) > LOST or q.z < 8 then
+        last[id] = clock
+        M.back = (M.back or 0) + 1
+        send(id)
+        break
+      end
+    end
+  end
+end
+
+function M.onUpdate(dtReal)
+  if not on then return end
+  local ok, err = xpcall(update, debug and debug.traceback or tostring, dtReal)
+  if not ok then
+    M.error, M.errors = tostring(err), (M.errors or 0) + 1
+    log('E', 'm1_traffic', M.error)
+    if M.errors > 5 then on = false; unwrap() end                       -- never an error in every frame
+  end
+end
+
+function M.info()
+  local n, c = 0, 0
+  for _, t in pairs(trailers) do n = n + 1; if t.attached then c = c + 1 end end
+  return { on = on, frame = frame, dirty = dirty, state = state(), resets = M.resets, cost = M.cost, trailers = n, attached = c, places = calls, back = M.back, error = M.error }
+end
+
+function M.start()
+  clock, lanes, frame, dirty, ready = 0, nil, nil, true, false
+  trailers, queue, checks, kicks, calls, last = {}, {}, {}, {}, {}, {}
+  M.error, M.errors, M.active, M.recent, M.orphans = nil, nil, nil, nil, nil
+  math.randomseed(os.time())
+  seen = math.random(0, 20)
+  on = true
+  for _, e in ipairs({ 'gameplay_traffic', 'gameplay_traffic_trafficUtils', 'core_multiSpawn', 'core_trailerRespawn', 'gameplay_walk' }) do
+    if not rawget(_G, e) then extensions.load(e) end
+  end
+  safe('install', install)
+end
+
+function M.stop()
+  on = false
+  unwrap()
+  trailers, queue, checks, kicks, lanes, frame = {}, {}, {}, {}, nil, nil
+end
+
+M.onExtensionUnloaded = M.stop
+
+return M
