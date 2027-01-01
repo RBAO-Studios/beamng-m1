@@ -14,6 +14,7 @@ local TRACTORS = {
 }
 local RIGIDS = { { 'md_series', 'md_60_cargobox' }, { 'percheron', 's310_4x2_box_A' }, { 'us_semi', 'tc83s_tanker' }, { 'md_series', 'md_60_flatbed' }, { 'us_semi', 'tc82s_cargobox' } }
 local TRAILERS = { { 'dryvan', '53ft' }, { 'tanker', 'petroleum_3' }, { 'dryvan', '48ft' }, { 'flatbed', '48ft_wood' }, { 'tanker', 'milk_3' } }
+local CARS = { 'covet_base', 'van_cargobox', 'pickup_d45', 'covet_base' }   -- only if the game finds no cars itself
 local EURO = { { 'eu_trailers', 'box3a' }, { 'eu_trailers', 'flatbed3a_container_40ft' } }
 
 local on, lanes, frame, dirty, ready
@@ -183,8 +184,8 @@ local function place()
   local p = lanes and me()
   if not p then return end
   local first, cars = pick(p), others()
-  local best, score
-  for try = 1, 24 do
+  local best, score, spare, most
+  for try = 1, 40 do
     local side = try <= 16 and first or other(first)
     local metres = NEAR + (FAR - NEAR) * math.random()
     if side == p.own then
@@ -195,13 +196,15 @@ local function place()
     if q then
       local z = ground(q.x, q.y, q.z)
       local free = room(cars, q.x, q.y)
-      if z and free > 25 and math.sqrt((q.x - p.pos.x) ^ 2 + (q.y - p.pos.y) ^ 2) > 110 then
+      if z and (not most or free > most) then spare, most = q, free; q.z = z end     -- if nothing else is left: the emptiest solid place
+      if z and free > 32 and math.sqrt((q.x - p.pos.x) ^ 2 + (q.y - p.pos.y) ^ 2) > 110 then
         local s = (side == first and 2 or 0) + math.min(free, 60) / 60 + (hidden(q.x, q.y, q.z) and 1.5 or math.abs(metres) / FAR)
         if not score or s > score then best, score = q, s; best.z = z end
         if s > 4.4 then break end
       end
     end
   end
+  best = best or spare
   if best then
     M.recent = M.recent or {}
     table.insert(M.recent, { best.x, best.y })
@@ -226,7 +229,7 @@ local function grid(count)
             local n = math.sqrt(q.dx ^ 2 + q.dy ^ 2)
             local x, y = q.x + q.dy / n * lat, q.y - q.dx / n * lat
             local z = ground(x, y, q.z)
-            if z and room(cars, x, y) > 30 then list[#list + 1] = { o = m + l * 200, pos = vec3(x, y, z + 0.1), rot = quatFromDir(vec3(q.dx, q.dy, q.dz), vec3(0, 0, 1)) } end
+            if z and room(cars, x, y) > 30 then list[#list + 1] = { o = m + l * 200, go = sense * m, pos = vec3(x, y, z + 0.1), rot = quatFromDir(vec3(q.dx, q.dy, q.dz), vec3(0, 0, 1)) } end
           end
         end
       end
@@ -234,8 +237,10 @@ local function grid(count)
   end
   table.sort(list, function(a, b) return a.o < b.o end)                 -- left lanes first, near ones first
   if #list == 0 then return end
+  for i = #list, count + 1, -1 do list[i] = nil end
+  table.sort(list, function(a, b) return a.go > b.go end)               -- cars appear one after another: the front one first, or those behind run into it
   local out = {}
-  for i = 1, math.min(#list, count) do out[i] = { pos = list[i].pos, rot = list[i].rot } end
+  for i = 1, #list do out[i] = { pos = list[i].pos, rot = list[i].rot } end
   return out
 end
 
@@ -262,8 +267,9 @@ local function safe(what, f, ...)      -- an error in here must never stop the g
   log('E', 'm1_traffic', M.error)
 end
 
-local function mix(group)
+local function mix(group, amount)
   if type(group) ~= 'table' then return group end
+  for i = #group + 1, math.min(tonumber(amount) or 0, 60) do group[i] = { model = 'simple_traffic', config = CARS[(i + seen) % #CARS + 1] } end   -- the game found none
   local n, k, r = #group, 0, 0
   for i = 2, n, TRUCKS do
     if i < n or n == 2 then
@@ -287,7 +293,7 @@ local function install()
           if dirty then apply() end
           m1_stream.wide(true)
         end)
-        safe('trucks', mix, group)
+        safe('trucks', mix, group, (...))
       end
       return group
     end
@@ -436,7 +442,7 @@ function M.moved(f)                    -- from m1_stream: the map has a new cent
   if busy() and dirty then apply() end
 end
 
-local watch, last = 0, {}
+local watch, last, still = 0, {}, {}
 local function update(dt)
   clock = clock + dt
   local f = m1_stream and m1_stream.info().frame
@@ -486,6 +492,25 @@ local function update(dt)
       if (q.x - p.x) * d.x + (q.y - p.y) * d.y > 0 then t.respawn.activeRadius = 320 end
     end
   end
+  for _, id in ipairs(gameplay_traffic.getTrafficList()) do             -- a car that stands for 15 s with a free road ahead is stuck: a queue needs only its first one moved
+    local v = object(id)
+    if v and v:getActive() and v:getVelocity():length() < 1.5 then
+      still[id] = (still[id] or 0) + 0.25
+      if still[id] > 15 then
+        local q, h = v:getPosition(), v:getDirectionVector()
+        local free = math.sqrt((q.x - p.x) ^ 2 + (q.y - p.y) ^ 2) > 45   -- beside the player it may be part of a crash they want to look at
+        for _, w in ipairs(getAllVehicles()) do
+          if w:getID() ~= id and w:getActive() and not (trailers[id] and trailers[id].id == w:getID()) then
+            local o = w:getPosition()
+            local f = (o.x - q.x) * h.x + (o.y - q.y) * h.y
+            if f > 0 and f < 30 and math.abs((o.x - q.x) * h.y - (o.y - q.y) * h.x) < 3 then free = false end
+          end
+        end
+        if free then still[id] = nil; M.stuck = (M.stuck or 0) + 1; last[id] = clock; send(id); break end
+        still[id] = 12
+      end
+    else still[id] = nil end
+  end
   for _, id in ipairs(gameplay_traffic.getTrafficList()) do             -- one car at a time: those left behind or fallen off the solid ground
     local v = object(id)
     if v and v:getActive() and clock - (last[id] or -99) > 4 then
@@ -513,12 +538,12 @@ end
 function M.info()
   local n, c = 0, 0
   for _, t in pairs(trailers) do n = n + 1; if t.attached then c = c + 1 end end
-  return { on = on, frame = frame, dirty = dirty, state = state(), resets = M.resets, cost = M.cost, trailers = n, attached = c, places = calls, back = M.back, error = M.error }
+  return { on = on, frame = frame, dirty = dirty, state = state(), resets = M.resets, cost = M.cost, trailers = n, attached = c, places = calls, back = M.back, stuck = M.stuck, error = M.error }
 end
 
 function M.start()
   clock, lanes, frame, dirty, ready = 0, nil, nil, true, false
-  trailers, queue, checks, kicks, calls, last = {}, {}, {}, {}, {}, {}
+  trailers, queue, checks, kicks, calls, last, still = {}, {}, {}, {}, {}, {}, {}
   M.error, M.errors, M.active, M.recent, M.orphans = nil, nil, nil, nil, nil
   math.randomseed(os.time())
   seen = math.random(0, 20)

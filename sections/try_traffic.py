@@ -36,7 +36,7 @@ function respawn(id) local q=gameplay_traffic_trafficUtils.findSafeSpawnPoint(ni
  m1_traffic.onVehicleResetted(id);local t=PAIRS[id];if t then W[t.trailerId].p=v.p;COUPLE=(COUPLE or 0)+1;if not FAIL then m1_traffic.onCouplerAttached(id,t.trailerId) end end end
 SPOTS={}
 gameplay_traffic={getState=function() return STATE end,getTrafficList=function() return LIST end,getTrafficData=function() return DATA end,onTrafficStarted=function() STARTS=(STARTS or 0)+1 end,forceTeleport=function(id) respawn(id) end}
-gameplay_traffic_trafficUtils={createTrafficGroup=function(n) local r={} for i=1,n do r[i]={model='simple_traffic',config='covet_base'} end return r end,findSafeSpawnPoint=function() error('game finder used') end}
+gameplay_traffic_trafficUtils={createTrafficGroup=function(n) local r={} for i=1,EMPTY and 0 or n do r[i]={model='simple_traffic',config='covet_base'} end return r end,findSafeSpawnPoint=function() error('game finder used') end}
 core_multiSpawn={spawnGroup=function(gr,n,o) assert(o.customTransforms and #o.customTransforms>=n);local ids={} for i=1,n do local v=mk(gr[i].model,gr[i].config,o.customTransforms[i].pos,o.customTransforms[i].rot);ids[i]=v.id;LIST[i]=v.id;DATA[v.id]={respawn={activeRadius=80},state='active'} end;STATE='on';m1_traffic.onVehicleGroupSpawned(ids,1,'autoTraffic');return 1 end}
 extensions={load=function() end}
 m1_traffic=assert((loadstring or load)([==['''+open('traffic.lua').read()+''']==]))()
@@ -55,7 +55,7 @@ for side,a in(('nb',5),('sb',13),('nb',13)):
             f=f2;g.FRAME=f;T.moved(f)
         me.p=g.vec3(p[0]-C[f-1][0],p[1]-C[f-1][1],p[2]);me.d=g.vec3(d[0],d[1],0);me.s=0 if n<5 else 30
         if n==4 and g.STATE=='off':
-            T.onNavgraphReloaded();G=g.gameplay_traffic_trafficUtils.createTrafficGroup(12);print([v.model+' '+v.config for v in G.values()]);g.core_multiSpawn.spawnGroup(G,12,L.table_from({'name':'autoTraffic'}))
+            T.onNavgraphReloaded();g.EMPTY=True;print('game finds none:',[v.config for v in g.gameplay_traffic_trafficUtils.createTrafficGroup(7).values()]);g.EMPTY=False;G=g.gameplay_traffic_trafficUtils.createTrafficGroup(12);print([v.model+' '+v.config for v in G.values()]);g.core_multiSpawn.spawnGroup(G,12,L.table_from({'name':'autoTraffic'}))
             F=[(round(v.p.x-me.p.x),round(v.p.y-me.p.y)) for v in list(g.W.values())[1:]];print('first places',F);q=np.array(F);print('closest pair',min(np.hypot(*(q[x]-q[y])) for x in range(12) for y in range(x)))
         for _ in range(8):T.onUpdate(.083)
         for v in list(g.W.values()):                            # cars drive on along their own way
@@ -68,6 +68,9 @@ for v in list(g.LIST.values()):g.gameplay_traffic.forceTeleport(v)
 for _,t in g.PAIRS.items():pass
 for k in list(g.PAIRS.keys()):T.onCouplerDetached(g.PAIRS[k].trailerId,k)
 for _ in range(400):T.onUpdate(.083)
+x=g.W[g.LIST[1]];x.s=0;g.FAIL=False
+for _ in range(400):x.s=0;T.onUpdate(.083)
+print('stuck cars moved',T.info().stuck)
 print('trailers that do not couple are removed',K,T.info().trailers,'vehicles',len(list(g.W.keys())));n=g.NODES;links=0
 for k,v in n.items():
     for q,e in v.links.items():links+=1;assert e.outNode==k and e.inNode==q
