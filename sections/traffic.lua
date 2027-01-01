@@ -22,6 +22,7 @@ local on, lanes, frame, dirty, ready
 local clock = 0
 local wraps, trailers, queue, checks, kicks, calls = {}, {}, {}, {}, {}, {}
 local seen = 0
+local gears = {}
 local drivers, spots = {}, {}          -- what each car is like and where it drives now
 
 local function object(id) if getObjectByID then return getObjectByID(id) end return be:getObjectByID(id) end
@@ -520,7 +521,7 @@ local function steer()
     for _, o in ipairs(all) do
       if o.id ~= q.id and o.of ~= q.id and o.side == q.side then
         local od = drivers[o.id]
-        if o.lane == lane or (od and od.lane == lane and clock - od.changed < 4) then
+        if o.lane == lane or (od and od.lane == lane and clock - od.changed < 6) then
           local ds = o.s - q.s
           if ds >= 0 then
             local g = ds - o.half - q.half
@@ -543,7 +544,14 @@ local function steer()
         d.speed, d.sent = w, clock
         q.veh:queueLuaCommand(string.format('ai.setSpeedMode("limit") ai.setSpeed(%.2f)', w))
       end
-      if clock - d.changed > 5 and q.v > 12 and h.x * q.ux + h.y * q.uy > 0.98 and q.lane >= 1 and q.lane <= q.n then
+      if d.arriving and clock - d.changed > 1.5 then                    -- in the new lane: plan again from here, or the car swings back
+        local off = math.abs(q.lat - (d.lane - (q.n + 1) / 2) * LANE)
+        if off < 0.6 or clock - d.changed > 4 then
+          d.arriving = nil
+          q.veh:queueLuaCommand(string.format('ai.reset() ai.setSpeedMode("limit") ai.setSpeed(%.2f)', w))
+        end
+      end
+      if not d.arriving and clock - d.changed > 6 and q.v > 12 and h.x * q.ux + h.y * q.uy > 0.98 and q.lane >= 1 and q.lane <= q.n then
         local to
         local ahead, av = look(q, q.lane)
         if ahead < 25 + 1.3 * q.v and av < w - 1.5 and av > 5 and q.lane < lanesAhead(q, 400) then
@@ -556,10 +564,10 @@ local function steer()
           if (a2 > 90 or (a2 > 30 and av2 > w - 1)) and b2 > 18 + math.max(0, bv2 - q.v) * 6 then to = -1 end
         end
         if to then
-          d.changed, d.lane = clock, q.lane + to
+          d.changed, d.lane, d.arriving = clock, q.lane + to, true
           M.passes = (M.passes or 0) + (to > 0 and 1 or 0)
           M.returns = (M.returns or 0) + (to < 0 and 1 or 0)
-          q.veh:queueLuaCommand(string.format('ai.laneChange(nil, %.0f, %.2f)', math.max(45, q.v * (d.heavy and 3.2 or 2.4)), to * LANE))
+          q.veh:queueLuaCommand(string.format('ai.laneChange(nil, %.0f, %.2f)', math.max(80, q.v * 3.5), to * LANE))   -- shorter: the car brakes for the bend
         end
       end
     end
@@ -586,6 +594,28 @@ local function push(v, d, speed, dt)    -- the speed to reach, not the speed to 
   v:queueLuaCommand(string.format('thrusters.applyVelocity(vec3(%f, %f, %f), %.2f)', d.x * speed, d.y * speed, d.z * speed, dt))
 end
 
+-- A pushed truck is still in first gear: when the clutch closes, the engine is turned far too fast and breaks. Puts the gear to the speed.
+local GEAR = [[local b, e = powertrain.getDevice('gearbox'), powertrain.getDevice('mainEngine')
+if b and e and b.type == 'manualGearbox' and not e.isBroken and (b.gearIndex or 0) >= 1 and b.gearRatios and e.maxAV then
+  local o, g = math.abs(b.outputAV1 or 0), b.gearIndex
+  if o * math.abs(b.gearRatios[g]) > e.maxAV * 0.85 then
+    while g < b.maxGearIndex and o * math.abs(b.gearRatios[g]) > e.maxAV * 0.65 do g = g + 1 end
+    b:setGearIndex(g)
+  end
+end]]
+
+local function shiftUp(dt)
+  for id, g in pairs(gears) do
+    g.next = g.next - dt
+    if g.next <= 0 then
+      g.next = 0.1
+      local v = object(id)
+      if v then v:queueLuaCommand(GEAR) end
+      if not v or clock > g.till then gears[id] = nil end
+    end
+  end
+end
+
 local function kick(id)
   local v = object(id)
   if not v or not v:getActive() or not lanes then return end
@@ -602,6 +632,7 @@ local function kick(id)
   if now > target - 3 or not clearAhead(id, p, d, 45) then return end
   M.pushes = (M.pushes or 0) + 1
   push(v, d, target, t and 0.6 or 0.4)
+  if HEAVY[v:getJBeamFilename()] then gears[id] = { next = 0.05, till = clock + 2 } end
   local o = t and object(t.id)
   if o then push(o, d, target, 0.6) end
 end
@@ -624,6 +655,7 @@ local function update(dt)
   local veh = getPlayerVehicle(0)
   if not veh then return end
   if dirty and (ready or clock > 4) and (busy() or veh:getVelocity():length() < 3) then apply() end
+  shiftUp(dt)
   for id, k in pairs(kicks) do
     local plan = trailers[id] and TRUCKPUSH or CARPUSH
     if not plan[k.n] then kicks[id] = nil
@@ -717,7 +749,7 @@ end
 function M.start()
   clock, lanes, frame, dirty, ready = 0, nil, nil, true, false
   trailers, queue, checks, kicks, calls, last, still = {}, {}, {}, {}, {}, {}, {}
-  drivers, spots = {}, {}
+  drivers, spots, gears = {}, {}, {}
   M.error, M.errors, M.active, M.recent, M.orphans = nil, nil, nil, nil, nil
   math.randomseed(os.time())
   seen = math.random(0, 20)
