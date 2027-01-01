@@ -19,7 +19,7 @@ pos0={} W={} nid=0
 local V={} V.__index=V
 function V:getID() return self.id end function V:getPosition() return vec3(self.p.x,self.p.y,self.p.z) end function V:getVelocity() return vec3(self.d.x*self.s,self.d.y*self.s,0) end
 function V:getDirectionVector() return self.d end function V:getActive() return true end function V:setDynDataFieldbyName() end function V:getRefNodeId() return 0 end
-function V:queueLuaCommand(c) local x,y,z=c:match('vec3%((%S+), (%S+), (%S+)%)');self.s=self.s+math.sqrt(x*x+y*y+z*z);KICKS=(KICKS or 0)+1 end function V:setMeshAlpha() end function V:getJBeamFilename() return self.jbeam end
+function V:queueLuaCommand(c) local x,y,z=c:match('vec3%((%S+), (%S+), (%S+)%)');self.s=math.sqrt(x*x+y*y+z*z);assert(self.s<26.1);KICKS=(KICKS or 0)+1 end function V:setMeshAlpha() end function V:getJBeamFilename() return self.jbeam end
 function V:delete() W[self.id]=nil;m1_traffic.onVehicleDestroyed(self.id) end
 function mk(m,c,p,d) nid=nid+1;local v=setmetatable({id=nid,jbeam=m,c=c,p=p,d=d,s=0},V);W[nid]=v;if (m=='us_semi' or m=='percheron') and not c:find('box') and not c:find('tank') then COUP[nid]={[7]={x=0,y=0,z=0,couplerTag='fifthwheel_v2'}} elseif m=='dryvan' or m=='tanker' or m=='flatbed' or m=='eu_trailers' then COUP[nid]={[3]={x=0,y=0,z=0,tag='fifthwheel_v2'}} end return v end
 function getObjectByID(i) return W[i] end

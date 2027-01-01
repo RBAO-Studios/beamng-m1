@@ -405,7 +405,7 @@ end
 
 function M.onVehicleResetted(id)       -- a traffic car has been placed again
   if not on or not listed(id) then return end
-  kicks[id] = clock + (trailers[id] and 1 or 0.7)
+  kicks[id] = { from = clock, n = 1 }
   if trailers[id] then pair(id); checks[id] = { at = clock + 4 } end
 end
 
@@ -418,19 +418,43 @@ function M.onVehicleDestroyed(id)
 end
 
 -- Cars start with the speed of the road, not from standing in front of everyone. The trailer gets the same push.
-local function push(v, d, speed) v:queueLuaCommand(string.format('thrusters.applyVelocity(vec3(%f, %f, %f), 0.25)', d.x * speed, d.y * speed, d.z * speed)) end
+-- A truck loses speed again while its gearbox sorts itself out, so it is pushed a few times.
+local CARPUSH, TRUCKPUSH = { 0.7 }, { 1, 2.2, 3.5, 5, 7 }
+
+local function clearAhead(id, p, d, far)
+  for _, w in ipairs(getAllVehicles()) do
+    if w:getID() ~= id and w:getActive() and not (trailers[id] and trailers[id].id == w:getID()) then
+      local o = w:getPosition()
+      local x, y = o.x - p.x, o.y - p.y
+      local f = x * d.x + y * d.y
+      if f > 0 and f < far and math.abs(x * d.y - y * d.x) < 3 then return false end
+    end
+  end
+  return true
+end
+
+local function push(v, d, speed, dt)    -- the speed to reach, not the speed to add
+  v:queueLuaCommand(string.format('thrusters.applyVelocity(vec3(%f, %f, %f), %.2f)', d.x * speed, d.y * speed, d.z * speed, dt))
+end
 
 local function kick(id)
   local v = object(id)
-  if not v or not v:getActive() then return end
+  if not v or not v:getActive() or not lanes then return end
   local t = trailers[id]
   if t and not t.attached then return end
-  local d, now = v:getDirectionVector(), v:getVelocity():length()
-  local add = (t and 19 or 23) - now
-  if add < 3 or now > 50 then return end
-  push(v, d, add)
+  local p, d, now = v:getPosition(), v:getDirectionVector(), v:getVelocity():length()
+  local i1, t1, d1 = nearest('nb', p.x, p.y)
+  local i2, t2, d2 = nearest('sb', p.x, p.y)
+  local side = d1 <= d2 and 'nb' or 'sb'
+  local i, a = d1 <= d2 and i1 or i2, d1 <= d2 and t1 or t2
+  local q = along(side, i, a, 0)
+  if not q or q.dx * d.x + q.dy * d.y < 0.99 then return end            -- only when it points along the road
+  local target = math.min(lanes[side][i][5] * KMH * 0.85, t and 24 or 26)
+  if now > target - 3 or not clearAhead(id, p, d, 45) then return end
+  M.pushes = (M.pushes or 0) + 1
+  push(v, d, target, t and 0.6 or 0.4)
   local o = t and object(t.id)
-  if o then push(o, d, add) end
+  if o then push(o, d, target, 0.6) end
 end
 
 -- ---------------------------------------------------------------- every frame
@@ -451,7 +475,11 @@ local function update(dt)
   local veh = getPlayerVehicle(0)
   if not veh then return end
   if dirty and (ready or clock > 4) and (busy() or veh:getVelocity():length() < 3) then apply() end
-  for id, at in pairs(kicks) do if clock > at then kicks[id] = nil; kick(id) end end
+  for id, k in pairs(kicks) do
+    local plan = trailers[id] and TRUCKPUSH or CARPUSH
+    if not plan[k.n] then kicks[id] = nil
+    elseif clock > k.from + plan[k.n] then k.n = k.n + 1; kick(id) end
+  end
   if M.orphans then
     for _, id in ipairs(M.orphans) do local o = object(id); if o then o:delete() end end
     M.orphans = nil
@@ -499,13 +527,7 @@ local function update(dt)
       if still[id] > 15 then
         local q, h = v:getPosition(), v:getDirectionVector()
         local free = math.sqrt((q.x - p.x) ^ 2 + (q.y - p.y) ^ 2) > 45   -- beside the player it may be part of a crash they want to look at
-        for _, w in ipairs(getAllVehicles()) do
-          if w:getID() ~= id and w:getActive() and not (trailers[id] and trailers[id].id == w:getID()) then
-            local o = w:getPosition()
-            local f = (o.x - q.x) * h.x + (o.y - q.y) * h.y
-            if f > 0 and f < 30 and math.abs((o.x - q.x) * h.y - (o.y - q.y) * h.x) < 3 then free = false end
-          end
-        end
+        free = free and clearAhead(id, q, h, 30)
         if free then still[id] = nil; M.stuck = (M.stuck or 0) + 1; last[id] = clock; send(id); break end
         still[id] = 12
       end
@@ -538,7 +560,7 @@ end
 function M.info()
   local n, c = 0, 0
   for _, t in pairs(trailers) do n = n + 1; if t.attached then c = c + 1 end end
-  return { on = on, frame = frame, dirty = dirty, state = state(), resets = M.resets, cost = M.cost, trailers = n, attached = c, places = calls, back = M.back, stuck = M.stuck, error = M.error }
+  return { on = on, frame = frame, dirty = dirty, state = state(), resets = M.resets, cost = M.cost, trailers = n, attached = c, places = calls, back = M.back, stuck = M.stuck, pushes = M.pushes, error = M.error }
 end
 
 function M.start()
