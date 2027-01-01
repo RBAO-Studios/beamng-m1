@@ -31,7 +31,7 @@ def style(k,A,h,f,r):                       # kind of building, height of the wa
     h,f=num(h),num(f)
     if k in('garage','garages','shed','outbuilding','carport') or A<45:return 'shed',2.5,1
     tall=max(h,f*3.1)
-    if h>=11 and not f and not k and A<260:return 'wa',min(h,22),1   # silos, tanks, plant
+    if h>=11 and not f and not k and A<260:return 'wa',6.5,1   # a machine guess without floors: cranes and stacks in yards, not towers
     if f>=4 or h>=11:return ('of' if k in('office','commercial','hospital','university','medical','education','civic') or k not in('apartments','hotel','residential') and A>1400 and r%3 else 'ap'),max(tall,9.3),0
     if k in('apartments','hotel','dormitory'):return 'ap',max(tall,6.2+3.1*(r%2)),0
     if k in('industrial','warehouse','hangar','storage_tank','agricultural','farm_auxiliary'):return 'wa',float(np.clip(tall,6.5,11)),1
@@ -55,16 +55,18 @@ def body(M,b,near):
     L=[float(np.hypot(*(p[(i+1)%m]-p[i]))) for i in range(m)];fr=int(np.argmax(L))
     for i in range(m):
         u,v=p[i],p[(i+1)%m]
-        if ty=='wa':s=WA[(r>>2)%4];wall(M,u,v,z0,z+H,('wf_' if i==fr or L[i]>.8*L[fr] and (r+i)%2 else 'ws_')+s,24.,8.,4,1,r,True)
+        if ty=='tk':
+            for y in np.arange(0,H-.1,5.5):cellq(M,[[*u,z0 if y==0 else z+y],[*v,z0 if y==0 else z+y],[*v,z+min(H,y+5.5)],[*u,z+min(H,y+5.5)]],'p_'+('white','grey','cream')[r%3],min(1,L[i]/14),.95)
+        elif ty=='wa':s=WA[(r>>2)%4];wall(M,u,v,z0,z+H,('wf_' if i==fr or L[i]>.8*L[fr] and (r+i)%2 else 'ws_')+s,24.,8.,4,1,r,True)
         elif ty=='sh':
             if L[i]>7 and (i==fr or (r+i)%3):wall(M,u,v,z-.05,z+4.4,f'shop_{(r>>3)%4}',24.,4.6,4,1,r+i*8,True);wall(M,u,v,z+4.4,z+H+.5,'p_'+w,24.,8.,4,1,r,True);wall(M,u,v,z0,z-.05,'p_grey',24,8,4,1,r,True)
             else:wall(M,u,v,z0,z+H+.5,'ws_'+WA[(r>>2)%4],24.,8.,4,1,r,True)
         else:
-            g=4. if H>9 and L[i]>9 else 0.;e=AP[(r>>2)%5] if ty=='ap' else OF[(r>>2)%5]
+            g=4. if H>9 else 0.;e=AP[(r>>2)%5] if ty=='ap' else OF[(r>>2)%5]
             if g:wall(M,u,v,z0,z+g,f'shop_{(r>>3)%4}' if i==fr and (r>>6)%2 else 'p_'+w,24.,4.6,4,1,r+i,True)
             wall(M,u,v,z+g if g else z0,z+H,e,32. if ty=='ap' else 25.6,37.2 if ty=='ap' else 42.,8,12,r+i);wall(M,u,v,z+H,z+H+.9,'p_'+('white' if ty=='ap' else 'grey'),24,8,4,1,r,True)
-    flat(M,p,z+H+(.1 if ty!='wa' else 0),'flat_'+('light' if r%3 else 'grey'))
-    if H>18 or A>400 and ty!='wa' and near:       # plant room or lift tower on the roof
+    flat(M,p,z+H+(.1 if ty not in('wa','tk') else 0),'flat_'+('light' if r%3 else 'grey'))
+    if H>18 and ty!='tk' or A>400 and ty not in('wa','tk') and near:       # plant room or lift tower on the roof
         k=.32 if H>18 else .12;B4=np.array([c-a*X*k-n*Y*k,c+a*X*k-n*Y*k,c+a*X*k+n*Y*k,c-a*X*k+n*Y*k]);t=3.6 if H>18 else 1.7
         if shapely.Polygon(p).contains(shapely.Point(c)):
             for i in range(4):cellq(M,[[*B4[i],z+H],[*B4[(i+1)%4],z+H],[*B4[(i+1)%4],z+H+t],[*B4[i],z+H+t]],'p_grey')
@@ -95,16 +97,25 @@ def outer(taken):                          # everything else within 1.5 km, and 
     S=json.load(open(HERE+'/poi/skyline.json'));SK=cKDTree([np.mean(o['p'],0) for o in S])
     for q in D['far']:
         r=h32(np.round(q['p'][0]).tolist());dd,j=SK.query(q['p'].mean(0)+[CX,CY]);t=S[j]['h'] if dd<20 else min(max(num(q['h']),num(q['f'])*3.1),60)
-        F.append(dict(p=TW.ccw(q['p']),A=q['a'],r=r,st=style(q['c'],q['a'],t,0,r),h=t,d=9999.))
+        F.append(dict(p=TW.ccw(q['p']),A=q['a'],r=r,st=style(q['c'],q['a'],t,.01,r),h=t,d=9999.))
     for L in(O,F):
         Z=zs(np.concatenate([q['p'] for q in L]));i=0
         for q in L:k=len(q['p']);z=np.nan_to_num(Z[i:i+k],nan=3.);i+=k;q['lo']=float(z.min());q['z']=float(np.median(z))+.15
     return [q for q in O if q['lo']>.3],[dict(q,lo=max(q['lo'],1)-3,z=max(q['z'],2)) for q in F]
 WID=dict(residential=7.2,service=4.6,tertiary=9.,secondary=12.,primary=13.,trunk=13.,unclassified=7.,living_street=6.,unknown=4.2)
+def aisle_lots():                          # car parks the map shows only by their lanes
+    P=shapely.STRtree([o['p'] for o in D['park']]);L=[shapely.LineString(o['p']) for o in D['road'] if o['s']=='parking_aisle' and o['d']<620 and len(o['p'])>1];U=shapely.union_all([l.buffer(8.2,cap_style='flat',join_style='mitre') for l in L]) if L else shapely.Polygon();out=[]
+    for g in getattr(U,'geoms',[U]):
+        g=g.buffer(1.5,join_style='mitre').buffer(-1.5,join_style='mitre')
+        for g in getattr(g,'geoms',[g]):
+            if g.geom_type=='Polygon' and g.area>450 and not len(P.query(g,predicate='intersects')):out.append(dict(p=g,d=float(TR.RT.query(np.array(g.centroid.coords[0]))[0])))
+    return out
+D['park']+=aisle_lots();_BK=cKDTree([q['p'].mean(0) for q in D['near']])
 def street_lines(lim):                     # centre lines outside the model's own roads, as runs of points 6 m apart
     out=[]
     for o in D['road']:
         if o['d']>lim+400 or o['s'] in('parking_aisle','driveway') and o['d']>160 or o['c']=='unknown':continue
+        if o['c']=='service' and (o['s']=='parking_aisle' or _BK.query(o['p'])[0].min()>45):continue   # lanes of car parks are drawn with the car park; tracks to nowhere are left out
         g=shapely.LineString(o['p'])
         if g.length<14:continue
         n=max(2,int(round(g.length/6))+1);p=shapely.get_coordinates(shapely.line_interpolate_point(g,np.linspace(0,g.length,n)));w=WID.get(o['c'],6.);ok=(TR.RT.query(p)[0]<lim)&(RK.query(p)[0]>1.6)
@@ -123,7 +134,7 @@ def street_lines(lim):                     # centre lines outside the model's ow
 def ribbons(HI,LO,cell,lines):
     km=0
     for p,w,o in lines:
-        d=np.gradient(p,axis=0);d/=np.hypot(*d.T)[:,None]+1e-9;n=np.c_[d[:,1],-d[:,0]];q=np.stack([p-n*w/2,p,p+n*w/2],1);z=zs(q.reshape(-1,2)).reshape(-1,3);dz=.07+(h32(p[0].round().tolist())%5)*.012;z=z+dz;z[:,1]=np.maximum(z[:,1],(z[:,0]+z[:,2])/2-.05);km+=len(p)*.006
+        d=np.gradient(p,axis=0);d/=np.hypot(*d.T)[:,None]+1e-9;n=np.c_[d[:,1],-d[:,0]];q=np.stack([p-n*w/2,p,p+n*w/2],1);z=zs(q.reshape(-1,2)).reshape(-1,3);dz=.07+(h32(p[0].round().tolist())%5)*.012;mm=(z[:-1]+z[1:])/2;bu=np.clip(np.nan_to_num(zs(((q[:-1]+q[1:])/2).reshape(-1,2)).reshape(-1,3)-mm),0,.5);z[:-1]+=bu;z[1:]+=bu;z=z+dz;z[:,1]=np.maximum(z[:,1],(z[:,0]+z[:,2])/2-.05);km+=len(p)*.006
         bad=~np.isfinite(z).all(1)|(z.min(1)<.7)|(np.ptp(z,axis=1)>w*.28)
         for i in range(len(p)-1):
             if bad[i] or bad[i+1]:continue
@@ -131,20 +142,42 @@ def ribbons(HI,LO,cell,lines):
             for M in(HI[k],LO[k]):
                 for a,b,u0,u1 in((0,1,0,.5),(1,2,.5,1)):M.quad([[*q[i,a],z[i,a]],[*q[i,b],z[i,b]],[*q[i+1,b],z[i+1,b]],[*q[i+1,a],z[i+1,a]]],'m1_street',[(u0,s0),(u1,s0),(u1,s1),(u0,s1)])
     return km
-def drape(HI,LO,cell,g,a,c,step,mat,uv,dz,rs=5.): # a flat area laid on the ground in squares
+def drape(HI,LO,cell,g,a,c,step,mat,uv,dz,rs=5.): # a flat area laid on the ground: squares inside, cut pieces along the edge, lifted where the ground bulges between corners
     b=np.array([-a[1],a[0]]);e=np.c_[a,b];xy=(shapely.get_coordinates(g)-c)@e;lo,hi=np.floor(xy.min(0)/step).astype(int),np.ceil(xy.max(0)/step).astype(int)
-    if (hi-lo).prod()>6000:return []
-    I,J=np.meshgrid(np.arange(lo[0],hi[0]+1),np.arange(lo[1],hi[1]+1),indexing='ij');P=c+(np.stack([I,J],-1).reshape(-1,2)*step)@e.T;Z=zs(P).reshape(I.shape);R_=RK.query(P)[0].reshape(I.shape);P=P.reshape(*I.shape,2);shapely.prepare(g);done=[]
-    for i in range(I.shape[0]-1):
-        for j in range(I.shape[1]-1):
+    if (hi-lo).prod()>9000:return []
+    nx,ny=hi-lo+1;I,J=np.meshgrid(np.arange(2*nx-1),np.arange(2*ny-1),indexing='ij');P2=c+((np.stack([I,J],-1).reshape(-1,2)*.5+lo)*step)@e.T;Z2=zs(P2).reshape(I.shape);R2=RK.query(P2)[0].reshape(I.shape);P=P2.reshape(*I.shape,2)[::2,::2];Z=Z2[::2,::2].copy();R_=R2[::2,::2]
+    if nx<2 or ny<2:return []
+    up=np.zeros(Z.shape);mid=np.nan_to_num(Z2[1::2,1::2]-(Z[:-1,:-1]+Z[1:,:-1]+Z[:-1,1:]+Z[1:,1:])/4);ex=np.nan_to_num(Z2[1::2,::2]-(Z[:-1]+Z[1:])/2);ey=np.nan_to_num(Z2[::2,1::2]-(Z[:,:-1]+Z[:,1:])/2)
+    for i_,j_ in((0,0),(1,0),(0,1),(1,1)):np.maximum(up[i_:up.shape[0]-1+i_,j_:up.shape[1]-1+j_],mid,out=up[i_:up.shape[0]-1+i_,j_:up.shape[1]-1+j_])
+    for i_ in(0,1):np.maximum(up[i_:up.shape[0]-1+i_],ex,out=up[i_:up.shape[0]-1+i_]);np.maximum(up[:,i_:up.shape[1]-1+i_],ey,out=up[:,i_:up.shape[1]-1+i_])
+    shapely.prepare(g);cand={}
+    for i in range(nx-1):
+        for j in range(ny-1):
             z=Z[[i,i+1,i+1,i],[j,j,j+1,j+1]];q=P[[i,i+1,i+1,i],[j,j,j+1,j+1]]
-            if not np.isfinite(z).all() or z.min()<.7 or np.ptp(z)>step*.2 or R_[i:i+2,j:j+2].min()<rs:continue
-            s=shapely.Polygon(q);f=g.contains(s)
-            if not f:
-                if not g.intersects(s) or g.intersection(s).area<.5*step*step:continue
-            k=cell(*q[0]);t=(q-c)@e
-            for M in(HI[k],LO[k]):M.quad([[*q[m],z[m]+dz] for m in range(4)],mat,[uv(*v) for v in t])
-            done.append((I[i,j],J[i,j]))
+            if not np.isfinite(z).all() or z.min()<.7 or np.ptp(z)>step*.3 or R_[i:i+2,j:j+2].min()<rs or up[i:i+2,j:j+2].max()>.6:continue
+            s=shapely.Polygon(q)
+            if g.contains(s):cand[i,j]=None
+            elif g.intersects(s):
+                h=[t for t in getattr(g.intersection(s),'geoms',[g.intersection(s)]) if t.geom_type=='Polygon' and t.area>1.]
+                if h:cand[i,j]=h
+    left=set(cand);done=[]
+    while left:                            # loose scraps are left out
+        st=[left.pop()];comp=[]
+        while st:
+            i,j=st.pop();comp.append((i,j))
+            for k in((i+1,j),(i-1,j),(i,j+1),(i,j-1)):
+                if k in left:left.remove(k);st.append(k)
+        if sum(step*step if cand[k] is None else sum(t.area for t in cand[k]) for k in comp)<260:continue
+        for i,j in comp:
+            z=(Z+up)[[i,i+1,i+1,i],[j,j,j+1,j+1]]+dz;q=P[[i,i+1,i+1,i],[j,j,j+1,j+1]];k=cell(*q[0])
+            if cand[i,j] is None:
+                t=(q-c)@e
+                for M in(HI[k],LO[k]):M.quad([[*q[m],z[m]] for m in range(4)],mat,[uv(*v) for v in t])
+                done.append((i+lo[0],j+lo[1]));continue
+            for h in cand[i,j]:
+                for tr in shapely.constrained_delaunay_triangles(h).geoms:
+                    v=TW.ccw(np.array(tr.exterior.coords[:3]));t=(v-c)@e;f=(t/step-lo-[i,j]);zz=z[0]+(z[1]-z[0])*f[:,0]+(z[3]-z[0])*f[:,1]+(z[0]-z[1]+z[2]-z[3])*f[:,0]*f[:,1]
+                    for M in(HI[k],LO[k]):M.add(np.c_[v,zz,np.tile([0,0,1.],(3,1)),[uv(*x) for x in t]],[[0,1,2]],mat)
     return done
 COLS=['c0','c1','c0','c2','c3','c6','c4','c5','c1','c3']
 def car(M,x,z,d,r):

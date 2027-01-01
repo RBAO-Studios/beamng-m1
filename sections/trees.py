@@ -49,6 +49,8 @@ def place():
     for b in bores.HERE:
         w=np.where((q>b['lo']).all(1)&(q<b['hi']).all(1))[0]
         if len(w):s_,la,_,w_=bores.local(b,q[w,0],q[w,1]);over[w]|=(s_>b['u']-4)&(s_<b['v']+4)&(np.abs(la)<w_+6)
+    if RID>=12:                                 # in the built-up parts about half of the trees beside the road go, so that the city can be seen
+        import pickle;C_=np.array([b['p'].mean(0) for b in pickle.load(open(W+'city.pkl','rb'))['near'] if b['d']<420]);n_=np.array([len(v) for v in cKDTree(C_).query_ball_point(q,130.)]);u_=(n_>=7)&(dm<220)&(q[:,1]+CY>590000);cut_=u_&(np.random.default_rng(9).random(len(q))<np.where(bush==1,.35,.6));print('thinned in the city',int(cut_.sum()));hide|=cut_
     k=~hide&~over;print('hiding a sign',int(hide.sum()),'over the road',int(over.sum()),'left',int(k.sum()),'solid',int((k&(d<SOLID)&(bush==0)).sum()),dict(zip(*np.unique(n[k],return_counts=True))),'by distance',np.histogram(dm[k],[-20,60,180,420,900])[0])
     np.savez_compressed(W+'trees.npz',n=n[k],P=P[k],yaw=yaw[k],s=s[k],d=d[k],bush=bush[k])
 if __name__=='__main__':place()
