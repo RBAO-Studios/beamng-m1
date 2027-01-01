@@ -6,7 +6,7 @@ Made and tested with BeamNG.drive 0.41.
 INSTALL
 1. Close BeamNG.drive.
 2. Put m1_unbroken_playtest.zip in your BeamNG mods folder. Do not unpack it.
-   To find the folder: BeamNG launcher > Manage User Folder > Open in Explorer > mods.
+   To find the folder: open the BeamNG launcher, choose Manage User Folder, open the folder, then mods.
 3. Keep at least 5 GB free on that drive. The game stores its own copy of the roads as you drive.
 4. Start the game, choose Freeroam, then "M1 unbroken: Wahroonga to Tweed Heads".
 To remove it, delete the zip from the mods folder.
