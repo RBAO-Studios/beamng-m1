@@ -56,12 +56,13 @@ local function go(p)
   local s = route.sections[p.section]
   local target = { level = s.level, spawn = p.name,
     pos = { p.pos[1] - s.c[1], p.pos[2] - s.c[2], p.pos[3] }, dir = p.dir }
-  if p.section == here.section then
+  if p.section == here.section and not M.unbroken then
     local veh = getPlayerVehicle(0)
     if veh then spawn.safeTeleport(veh, vec3(target.pos[1], target.pos[2], target.pos[3]), quatFromDir(vec3(target.dir[1], target.dir[2], target.dir[3]), vec3(0, 0, 1))) end
     view.follow = true
   elseif M.onOtherSection then
-    M.onOtherSection(target)
+    M.onOtherSection(target)               -- the unbroken map places the car itself: it stands higher and loads the road there first
+    view.follow = true
   end
 end
 
@@ -173,7 +174,7 @@ local function window()
   end
   im.End()
   if wanted then
-    if wanted.section == here.section then go(wanted); wanted = nil else
+    if wanted.section == here.section or M.unbroken then go(wanted); wanted = nil else
       im.SetNextWindowSize(im.ImVec2(380, 0), im.Cond_Always)
       if im.Begin('Go to another section') then
         im.TextWrapped(string.format('%s is in section %d, %s. The game has to load it.', wanted.title, wanted.section, route.sections[wanted.section].title))

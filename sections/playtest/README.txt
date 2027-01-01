@@ -13,7 +13,9 @@ To remove it, delete the zip from the mods folder.
 
 GOOD TO KNOW
 - Choose a start point on the level screen. There are many along the route.
-- The first drive through an area can hitch for a moment. The second time is smoother.
+- The first drive through each area stutters, with pauses of up to half a second, while the game
+  converts the road. That is normal. The second time over the same road is much smoother,
+  so please judge the smoothness on a second drive.
 - There is no AI traffic.
 - On a GTX 1060 6GB and Ryzen 5 1600X it runs at about 35 to 45 fps.
 

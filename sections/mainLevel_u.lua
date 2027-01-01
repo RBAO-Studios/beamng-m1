@@ -113,6 +113,7 @@ function M.onClientStartMission()
   m1_stream.error = nil
   m1_stream.start(data)
   if m1_map then
+    m1_map.unbroken = true
     m1_map.onOtherSection = function(target)
       for n, s in ipairs(data.sections) do
         if '/levels/' .. target.level == s.level then
@@ -128,7 +129,7 @@ end
 function M.onClientEndMission()
   finishRun()
   if m1_stream then m1_stream.stop() end
-  if m1_map then m1_map.onOtherSection = nil end
+  if m1_map then m1_map.onOtherSection = nil; m1_map.unbroken = nil end
   data, report = nil, nil
 end
 
