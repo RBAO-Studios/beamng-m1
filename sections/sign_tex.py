@@ -12,7 +12,10 @@ def need(k,t=None):
     if u not in U:U.append(u)
 for s in I['signs']:
     T=s.get('t')
-    if s['m'] in('tgan','vgan','tsig','tins','crown','portb'):
+    if s['m']=='qgan':
+        if T['lim']:need('vsl',T['lim'])
+        if T['g']:need('qgf',T['g'])
+    elif s['m'] in('tgan','vgan','tsig','tins','crown','portb'):
         if s['m'] in('tgan','vgan') or s['m']=='tins' and not T.get('msg'):need('vsl',T['lim'])
         if s['m'] in('tgan','portb'):need('ledm',T['msg'])
         if s['m']=='tins':need('leds',T['msg']) if T.get('msg') else need('larr',0)

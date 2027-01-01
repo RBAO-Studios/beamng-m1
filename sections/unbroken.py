@@ -5,7 +5,10 @@ os.environ['REGION']='0'
 import common as C
 OUT=sys.argv[1];SEC=[int(q) for q in sys.argv[2:]];B=f'{OUT}/levels/m1_unbroken';H=C.HERE;R=C.REGIONS;lv=lambda j:f"m1_{j:02d}_{R[j-1]['key']}";nb,sb=C.chains[:2]
 os.makedirs(B+'/art',exist_ok=True);shutil.rmtree(B+'/trees',ignore_errors=True);shutil.rmtree(B+'/main',ignore_errors=True)
-def seam(j):                               # line between section j and j+1, in the model's own frame
+import subprocess
+S6=json.loads(subprocess.run([sys.executable,'-c',"import common as C,numpy as np,json\nr={}\nfor j in range(12,len(C.REGIONS)):\n  nb=C.chains[0];s=C.REGIONS[j-1]['nb'][1];d=C.at(nb,s+30,0.)[:2]-C.at(nb,s-30,0.)[:2];d/=np.hypot(*d);r[j]=[C.at(nb,s,0.)[:2].tolist(),d.tolist()]\nprint(json.dumps(r))"],env={**os.environ,'REGION':'0','M1DATA':H+'/data6'},capture_output=True,text=True,check=True).stdout.splitlines()[-1])
+def seam(j):                               # line between section j and j+1, in the model's own frame; from section 12 on the newest model
+    if str(j) in S6:return tuple(np.array(q) for q in S6[str(j)])
     s=R[j-1]['nb'][1];d=C.at(nb,s+30,0.)[:2]-C.at(nb,s-30,0.)[:2];d/=np.hypot(*d);return C.at(nb,s,0.)[:2],d
 HOW=os.environ.get('SOLID','joined')
 LIFT=20.                                 # metres the whole map stands higher: BeamNG keeps a solid floor at height 0 in levels without terrain (Tugun tunnel: -5.8 m)

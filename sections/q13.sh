@@ -1,6 +1,6 @@
 #!/bin/sh
 # plants, picture trees and crops of sections 8 to 12, then the unbroken level
-rm -f work/reg5.log; export OMP_NUM_THREADS=1; ALL="1 2 3 4 5 6 7 8 9 10 11 12"; B=out_u/levels/m1_unbroken
+rm -f work/reg5.log; export OMP_NUM_THREADS=1; ALL="1 2 3 4 5 6 7 8 9 10 11 12 13 14"; B=out_u/levels/m1_unbroken
 F="${*:-8 9 10 11 12}"
 [ -n "$SKIPLUSH" ] || for r in $F; do echo $r; done | xargs -P 3 -I{} sh -c 'REGION={} python3 -W ignore lush.py > work/r{}/log_lush.txt 2>&1 || echo "{} lush FAILED" >> work/reg5.log'; echo lush >> work/reg5.log
 python3 - $F <<'P'

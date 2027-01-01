@@ -7,7 +7,7 @@ WC='levels/west_coast_usa/art/shapes/trees/';IT='levels/italy/art/shapes/trees/t
 KIND=dict(tall=(WC+'trees_eucalyptus/eucalyptus_tall.dae',22.5),double=(WC+'trees_eucalyptus/eucalyptus_double.dae',14.7),group=(WC+'trees_eucalyptus/eucalyptus_group.dae',20.3),
  scraggly=(IT+'scraggly_bush.dae',3.8),fluffy=(IT+'fluffy_bush.dae',2.5),shrub=(WC+'trees_shrub/shrub_e.dae',3.1),
  bangalow=('levels/jungle_rock_island/art/shapes/trees/trees_palm/palm_medium.dae',17.4),bangalow_yg=('levels/jungle_rock_island/art/shapes/trees/trees_palm/palm_small.dae',8.3),cabbage=(WC+'trees_palm/fanpalm_tall.dae',17.1))
-PALMS={5:.015,6:.04,7:.055,8:.08,10:.05,11:.10,12:.12}                  # share of the trees near the road that are palms, by section: more towards the north
+PALMS={5:.015,6:.04,7:.055,8:.08,10:.05,11:.10,12:.12,13:.13,14:.11}                  # share of the trees near the road that are palms, by section: more towards the north
 # spacing in metres by distance from the edge of the motorway: trees, bushes
 BANDS=[(0,60,9.5,8.),(60,180,12.,14.),(180,420,17.,0),(420,880,23.,0)]
 CLEAR,CLEAR_BUSH=9.,4.5                          # metres kept free beside the seal

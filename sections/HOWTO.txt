@@ -12,3 +12,5 @@ regions.json holds the cuts and titles (edited by hand after mkregions.py: do no
 Map frame: +proj=tmerc +lat_0=-33.62 +lon_0=151.155 +k=1 +datum=WGS84, in metres, then minus the section's centre c.
 view/ and look.py draw quick previews without the game.
 Data credits: Overture Maps / OpenStreetMap (rest areas, buildings), Meta/WRI canopy heights (trees, CC BY 4.0).
+
+Queensland (sections 12 to 14, model version 1798775886-8ff5, data6): cut13.py once, terrain.py with and without UNB, q15.sh (roads to level), q16.sh (unbroken ground, barriers, solid tiles), q13.sh 12 13 14 (plants, picture trees, unbroken level), route.py with M1DATA=data6, try_stream.py, pack.py, pack_u.py, publish.sh.

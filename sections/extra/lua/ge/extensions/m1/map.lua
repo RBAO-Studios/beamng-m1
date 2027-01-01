@@ -143,7 +143,7 @@ local function canvas(w, h)
 end
 
 local function window()
-  im.SetNextWindowSize(im.ImVec2(840, 720), im.Cond_FirstUseEver)
+  im.SetNextWindowSize(im.ImVec2(960, 720), im.Cond_FirstUseEver)
   if im.Begin('M1 / A1 route map', open) then
     local cx, cy = car()
     if cx then
@@ -159,10 +159,10 @@ local function window()
     im.SameLine(); im.Checkbox('Places', SHOW.places)
     im.SameLine(); im.Checkbox('Rest areas and service centres', SHOW.stops)
     local a = im.GetContentRegionAvail()
-    local w, h = math.max(150, a.x - 330), math.max(150, a.y)
+    local w, h = math.max(150, a.x - 440), math.max(150, a.y)
     canvas(w, h)
     im.SameLine()
-    im.BeginChild1('m1places', im.ImVec2(320, h), true)
+    im.BeginChild1('m1places', im.ImVec2(430, h), true)
     for i, s in ipairs(route.sections) do
       if im.CollapsingHeader1(string.format('%d. %s%s', i, s.title, i == here.section and '  (here)' or '')) then
         for n, p in ipairs(route.places) do

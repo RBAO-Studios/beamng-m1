@@ -14,7 +14,7 @@ def main(out,views,root='out',reach=700):
         D=defaultdict(list)
         for o in O:
             d=np.hypot(o['position'][0]-e[0],o['position'][1]-e[1])
-            if d<(6000 if o['__parent']=='M1_far' else reach):
+            if d<(16000 if o['__parent']=='M1_far' else reach):
                 for m,x in soup(f"{B}/art/shapes/{o['name']}.dae",0 if d<420 else 1).items():x=x.copy();x[:,:3]+=np.array(o['position'],np.float32);D[m].append(x)
         ps=[]
         for m,x in D.items():f=f'{i}_{m}.bin';np.concatenate(x).tofile(f'{tmp}/{f}');ps.append(dict(m=m,f=f'/{os.path.basename(tmp)}/{f}'))

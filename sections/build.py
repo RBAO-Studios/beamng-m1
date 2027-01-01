@@ -7,7 +7,7 @@ import terrain as TR,sites as SITES
 import bores as BO
 ROOT,PART=sys.argv[1:3];BASE=f'{ROOT}/levels/{LV}';SH=f'{BASE}/art/shapes' if not UNB else f'{ROOT}/levels/m1_unbroken/art/shapes/r{RID}';os.makedirs(SH,exist_ok=True)
 import glob
-for f in glob.glob(f"{SH}/{dict(ground='ground_',road='road_',barrier='barrier_',sign='sign_',site='rest_',town='town_')[PART]}*.dae")+(glob.glob(f'{SH}/far_*.dae')+glob.glob(f'{SH}/water*.dae') if PART=='ground' else []):os.remove(f)
+for f in glob.glob(f"{SH}/{dict(ground='ground_',road='road_',barrier='barrier_',sign='sign_',site='rest_',town='town_')[PART]}*.dae")+(glob.glob(f'{SH}/skyline_*.dae') if PART=='town' else [])+(glob.glob(f'{SH}/far_*.dae')+glob.glob(f'{SH}/water*.dae') if PART=='ground' else []):os.remove(f)
 CS=512.;cell=lambda x,y:(int(np.floor(x/CS)),int(np.floor(y/CS)));cen=lambda k:np.array([(k[0]+.5)*CS,(k[1]+.5)*CS,0.])
 NT,NP=6144.,64.;FT_=16384.                               # ground textures: size of a near one and its spare edge, size of a far one
 rnd=lambda r,d:max(3,int(r*900/d))                     # detail size in pixels for a switch at d metres
@@ -276,16 +276,31 @@ def barrier_part():
         for M in(HI[k],LO[k],COL[k]):box(M,m[0],m[1],m[2]-.5,m[2]+1.1,u[0],u[1],np.hypot(*(B-A)[:2])/2,.3,'m1_concrete')
     for ci,s0,s1,*tall in I['bridges']:
         if ci not in rng or s1<rng[ci][0] or s0>rng[ci][1]:continue
-        c=chains[ci];n=max(1,int(np.ceil((s1-s0)/8)));S=np.linspace(max(0,s0),min(s1,(c['n']-1)*c['st']),n+1);stats['bridge decks']+=1
+        c=chains[ci];gw=tall[0] if tall and isinstance(tall[0][0],(list,tuple)) else None;n=max(1,int(np.ceil((s1-s0)/(5 if gw else 8))));S=np.linspace(max(0,s0),min(s1,(c['n']-1)*c['st']),n+1);stats['bridge decks']+=1
         def sec(s):
-            a=-float(lp(c,'L',s)+lp(c,'sl',s))-.72;b=float(lp(c,'R',s)+lp(c,'sr',s))+.72;return np.array([at(c,s,l,d) for l,d in((a,-.03),(a,-.55),(a+1.1,-.75),(a+1.6,-1.75),(b-1.6,-1.75),(b-1.1,-.75),(b,-.55),(b,-.03))])
+            dp=4.6+max(t_[1]*max(0,1-abs(s-t_[0])/126)**2 for t_ in gw) if gw else 1.75;ins=3.1 if gw else 1.6     # Gateway Bridge: the box gets deeper over the two river piers
+            a=-float(lp(c,'L',s)+lp(c,'sl',s))-.72;b=float(lp(c,'R',s)+lp(c,'sr',s))+.72;return np.array([at(c,s,l,d) for l,d in((a,-.03),(a,-.55),(a+ins-.5,-.75),(a+ins,-dp),(b-ins,-dp),(b-ins+.5,-.75),(b,-.55),(b,-.03))])
         for i in range(n):
             k=cell(*at(c,(S[i]+S[i+1])/2,0.)[:2]);A,B=sec(S[i]),sec(S[i+1])
             for M in(HI[k],LO[k]):extrude(M,A,B,'m1_concrete',True,(0,S[i+1]-S[i]))
+        if gw:                             # tall picket screen on the outer edge
+            l_=lambda s:-float(lp(c,'L',s)+lp(c,'sl',s))-.5;stats['bridge screen m']+=int(s1-s0)
+            for s in np.arange(s0+5,s1-1,1.):
+                P0,P1,P2,P3=at(c,s,l_(s),1),at(c,s+.09,l_(s),1),at(c,s+.09,l_(s)-.25,3.1),at(c,s,l_(s)-.25,3.1);k=cell(*P0[:2]);q=[P0,P1,P2,P3];HI[k].quad(q,'m1_steel');HI[k].quad(q[::-1],'m1_steel')
+            for s in np.arange(s0+5,s1-5,5.):
+                for z in(1.25,2.9):
+                    f_=lambda x,y:at(c,x,l_(x)-(z-1)*.12,y);q=[f_(s,z),f_(s+5,z),f_(s+5,z+.07),f_(s,z+.07)];k=cell(*q[0][:2])
+                    for M in(HI[k],LO[k]):M.quad(q,'m1_steel');M.quad(q[::-1],'m1_steel')
     for x,y,h,b,nx,ny,L,R,big in I['piers']:
         x-=CX;y-=CY
         if TR.RT.query([x,y])[0]>500:continue
         w=(L+R)/2;m=(R-L)/2;cx,cy=x+nx*m,y+ny*m;k=cell(x,y);stats['bridge piers']+=1
+        if big>1:                          # Gateway Bridge: twin blades on a big footing in the river, single ones on land
+            riv=big>5
+            for M in(HI[k],LO[k],COL[k]):
+                for q in((-3.6,3.6) if riv else (0,)):box(M,cx-ny*q,cy+nx*q,b-3,h-big,nx,ny,w*(.56 if riv else .5),1.25 if riv else 1.5,'m1_concrete')
+                box(M,cx,cy,b-4,max(b+2,2.6) if riv else b+.8,nx,ny,w*(.95 if riv else .7),8 if riv else 3.6,'m1_concrete')
+            continue
         for M in(HI[k],LO[k]):
             box(M,cx,cy,h-2.9,h-1.7,nx,ny,w*.92,.8,'m1_concrete',True)
             for q in((-.55,.55) if w>6 else (0,)):box(M,cx+nx*w*q,cy+ny*w*q,b-2,h-2.8,nx,ny,.9 if w>6 else 1.1,.6,'m1_concrete')
@@ -360,6 +375,18 @@ def sign_part():
                 for i in range(m):u,w=a+(b-a)*i/m,a+(b-a)*(i+1)/m;beam(V[key],A(u,d,7.5),A(u,d,9.5),.05);beam(V[key],A(u,d,9.5 if i&1 else 7.5),A(w,d,7.5 if i&1 else 9.5),.045)
             crate(0,-.78,7.42,9.42,3.2,.16);face(key,'ledm',T['msg'],A(0,-.97,8.42),-t)
             for q in(-1.75,1.75):limit(q,-.8,6.62)
+        elif s['m']=='qgan':                       # Queensland truss gantry: boards over the lanes
+            a,b=qL-1.3,qR+.9;z0,z1=6.4,7.9;m=max(6,round((b-a)/1.7))
+            for q in(a,b):
+                for d in(-.55,.55):beam(V[key],A(q,d,low(q,d)),A(q,d,z1+.1),.15);beam(COL[key],A(q,d,low(q,d)),A(q,d,3),.15)
+            for d in(-.55,.55):
+                for z in(z0,z1):beam(V[key],A(a-.2,d,z),A(b+.2,d,z),.085)
+                for i in range(m):beam(V[key],A(a+(b-a)*i/m,d,z1 if i&1 else z0),A(a+(b-a)*(i+1)/m,d,z0 if i&1 else z1),.05)
+            if T['lim']:
+                for q in T['lc']:limit(q,-.75,z0+.75)
+            if T['g']:
+                f=F[('qgf',json.dumps(T['g']))];c=(T['lc'][0]+T['lc'][-1])/2;z=(z1+.25 if T['lim'] else z0-.1)+f['fh']/2;face(key,'qgf',T['g'],A(c,-.8,z),-t);crate(c,-.68,z-f['fh']*.36,z+f['fh']*.36,f['fw']*.46,.05)
+                for q in(-f['fw']*.3,f['fw']*.3):beam(V[key],A(c+q,-.5,z0),A(c+q,-.5,z+f['fh']*.3),.06)
         elif s['m']=='vgan':
             p0=A(qL-1.2,0,0)[:2];p1=np.array([T['x2']-CX,T['y2']-CY]);m=12;base=max(0,T['h2']-H);P=lambda u,dz:np.array([*(p0+(p1-p0)*u),H+base+6.75+1.05*np.sin(np.pi*u)+dz])
             for p in(p0,p1):beam(V[key],[*p,min(g1(*p),H)-.6],[*p,H+base+8.35],.23);beam(COL[key],[*p,min(g1(*p),H)-.6],[*p,H+3],.23)
@@ -387,9 +414,11 @@ def sign_part():
         posts=None
         if (s['x'],s['y'],s['m'],s.get('up'))in seen:print('two signs in one place, kept the first',s['k'],s['s']);continue
         seen.add((s['x'],s['y'],s['m'],s.get('up')))
-        if s['m'] in('tgan','vgan','tsig','tins','crown','portb'):kit(s);continue
+        if s['m'] in('tgan','vgan','tsig','tins','crown','portb','qgan'):kit(s);continue
         f=F[(s['k'],json.dumps(s.get('t')))];w,h=f['fw'],f['fh'];x,y=s['x']-CX,s['y']-CY;n=np.array([s['nx'],s['ny']]);t=np.array([s['tx'],s['ty']]);H=s['h'];p=np.array([x,y]);key=cell(x,y)
-        if s['m']=='plate':c=p;bot=H-.75;d=n
+        if s['m']=='plate':
+            if RID>=13 and max(on_road(p+n*o_,n,.3,H) for o_ in(0,.15))>.5:stats['signs left out']+=1;continue
+            c=p;bot=H-.75;d=n
         elif s['m'] in('cant','gantry'):
             hb=F[('sb_cx','null')]['fh']+.12;d=-t;big=True
             if s['m']=='cant':
@@ -555,5 +584,25 @@ def town_part():
         h,l,cc=(M[k].done(cen(k)) if k in M else None for M in(HI,LO,COL))
         if h is None:continue
         ms=[(f'town_a{rnd(radius(h[0]),300+radius(h[0]))}',h),('town_a2',l or h)]+([('Colmesh-1',cc)] if cc else []);emit(nm('town',*k),'M1_buildings',k,ms,'Collision Mesh' if cc else 'None')
+    skyline()
+def skyline():
+    # ---------------------------------------------------------------- towers of Brisbane and the Gold Coast, seen from the motorway: plain blocks with rows of windows
+    import town as TW,shapely
+    from scipy.spatial import cKDTree
+    f=HERE+'/poi/skyline.json'
+    if not os.path.exists(f):return
+    nb=chains[0];K=cKDTree(np.c_[nb['x'],nb['y']]);G=defaultdict(Mesh)
+    for n_,o in enumerate(json.load(open(f))):
+        p=TW.ccw(np.array(o['p'])-[CX,CY]);c=p.mean(0);d,j=K.query(c);s=j*nb['st']
+        if not S0<=s<S1 or d>15500 or d<430:continue
+        q=ground(p[:,0],p[:,1]);z=float(np.median(q));z=z if z>-3 else 4.;k=tuple(np.floor(c/4096).astype(int).tolist());M=G[k];M.o=None
+        mat='m1_p_'+('grey','white','tan','cream')[n_%4];H=o['h']
+        for i in range(len(p)):
+            u,v=p[i],p[(i+1)%len(p)];L=np.hypot(*(v-u))
+            if L>.5:k_=max(1,round(L/4.5));M.quad([[*u,z-6],[*v,z-6],[*v,z+H],[*u,z+H]],mat,[(0,0),(k_,0),(k_,round(H/3.2)),(0,round(H/3.2))])
+        TW.fan(M,p,z+H,'m1_r_light');stats['towers']+=1
+        if H>60:cc,a,n,X,Y=TW.rect(p);TW.block(M,cc,a,n,X*.45,Y*.45,z+H,z+H*1.05,'m1_w_grey','m1_r_grey')
+    for k,M in G.items():
+        o=np.array([(k[0]+.5)*4096,(k[1]+.5)*4096,0.]);emit(nm('skyline',*k),'M1_far',o,[('sky_a2',M.done(o))],'None',False,True)
 dict(town=town_part,site=site_part,ground=ground_part,road=road_part,barrier=barrier_part,sign=sign_part)[PART]()
 json.dump(dict(objs=objs,stats=stats),open(W+f'build_{PART}{"_u" if UNB else ""}.json','w'));print(PART,json.dumps(stats));print(len(objs),'objects')

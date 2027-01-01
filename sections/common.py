@@ -1,6 +1,6 @@
 """Shared data and helpers. The region comes from the environment variable REGION (1..n, see regions.json)."""
 import json,os,numpy as np
-HERE=os.path.dirname(os.path.abspath(__file__));R=os.environ.get('M1DATA',HERE+'/data')+'/'
+HERE=os.path.dirname(os.path.abspath(__file__));R=os.environ.get('M1DATA',HERE+('/data6' if int(os.environ.get('REGION','0'))>=12 else '/data'))+'/'   # sections 12 to 14 use the newest model, 8 to 11 the one before, 1 to 7 data_old
 REGIONS=json.load(open(HERE+'/regions.json')) if os.path.exists(HERE+'/regions.json') else []
 RID=int(os.environ.get('REGION','0'));RG=REGIONS[RID-1] if RID and REGIONS else None
 CX,CY=RG['c'] if RG else (0.,0.)                       # map centre in the three.js frame (metres east, north)
@@ -58,7 +58,7 @@ def under(ci,s):return any(b[0]==ci and b[1]<=s<=b[2] for b in BORES)
 # terrain
 T=json.load(open(R+'tiles.json'));TB=np.memmap(R+'tiles.bin','<i2','r').reshape(-1,65,65)
 TS=64;OX,OY=INFO['ox'],INFO['oy']
-_nx=[int(np.ceil(660000/(INFO['s0']*2**l)))+2 for l in range(6)];_ix=[np.full((n,n),-1,np.int32) for n in _nx]
+_nx=[int(np.ceil(740000/(INFO['s0']*2**l)))+2 for l in range(6)];_ix=[np.full((n,n),-1,np.int32) for n in _nx]
 for k,(l,x,y) in enumerate(T):
     if 0<=x<_nx[l] and 0<=y<_nx[l]:_ix[l][y,x]=k
 def ground0(x,y,minlev=0):             # the model's own ground; -6 (under the sea) where it has none
