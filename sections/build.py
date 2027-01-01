@@ -90,10 +90,16 @@ def ground_part():
     for k,ix in split(near,CS):pieces(k,ix,CS,'ground','M1_ground','Visible Mesh Final',False);big=max(big,len(ix))
     print('largest ground piece',big)
     for k,ix in split(~near,4096.):pieces(k,ix,4096.,'far','M1_far','None',True)
+    LOW=[at(c,q_,0*q_)[:,:2] for c,a,b in TR.NEAR for q_ in [np.arange(a,b,4.)] if len(q_)];LZ=[lp(c,'h',np.arange(a,b,4.)) for c,a,b in TR.NEAR if len(np.arange(a,b,4.))];LOW=np.concatenate(LOW)[np.concatenate(LZ)<.9]   # roads below the sea: no water there
+    def sea(x,y,z):
+        if len(LOW) and np.hypot(*np.maximum(np.abs(LOW-[x+z/2,y+z/2])-z/2,0).T).min()<34:
+            if z>20:[sea(x+i*z/2,y+j*z/2,z/2) for i in(0,1) for j in(0,1)]
+            return
+        w.quad([[x,y,-.3],[x+z,y,-.3],[x+z,y+z,-.3],[x,y+z,-.3]],'m1_water')
     w=Mesh();lo=np.floor(P[:,:2].min(0)/2048);hi=np.ceil(P[:,:2].max(0)/2048)
     for a in range(int(lo[0]),int(hi[0])):
         for b in range(int(lo[1]),int(hi[1])):
-            if TR.RT.query([(a+.5)*2048,(b+.5)*2048])[0]<TR.WIDE+1500:w.quad([[a*2048,b*2048,-.3],[a*2048+2048,b*2048,-.3],[a*2048+2048,b*2048+2048,-.3],[a*2048,b*2048+2048,-.3]],'m1_water')
+            if TR.RT.query([(a+.5)*2048,(b+.5)*2048])[0]<TR.WIDE+1500:sea(a*2048.,b*2048.,2048.)
     emit('water','M1_far',np.zeros(3),[('water_a2',w.done())],'None',False,True)
     json.dump({k:sorted(v) for k,v in TEX.items()},open(W+('ground_tex_u.json' if UNB else 'ground_tex.json'),'w'))
 def road_part():
@@ -318,6 +324,9 @@ def sign_part():
         f=F[(k,json.dumps(t))];w,h=f['fw'],f['fh'];d=np.array(d)/np.hypot(*d);R=np.array([-d[1],d[0]])
         for poly in f['polys']:
             P=np.array([[*(np.array(c[:2])+R*(u-.5)*w),c[2]+(.5-v)*h] for u,v in poly]);uv=np.array(poly);uv[:,1]=1-uv[:,1];n_=len(poly);V[key].add(np.c_[P,np.tile([d[0],d[1],0],(n_,1)),uv],[[0,i,i+1] for i in range(1,n_-1)],f['mat'])
+    import sign_check as SC
+    def on_road(c,n,w,H):                       # how far a sign's posts or its low board reach into any road
+        m=1 if w<1.3 else 2 if w<3.6 else 3;h=[SC.on(c+n*(0 if m==1 else (i/(m-1)-.5)*w*.66),H-2.5,H+5.,-.12) for i in range(m)]+[SC.on(c+n*v*w,H-1.,H+5.,.25) for v in(-.5,.5)];return max([x[0]+.13 for x in h if x],default=0)
     def kit(s):                                 # overhead equipment made of several faces
         x,y,H=s['x']-CX,s['y']-CY,s['h'];n=np.array([s['nx'],s['ny']]);t=np.array([s['tx'],s['ty']]);T=s['t'];qL,qR=-T['e'],T['e2'];key=cell(x,y)
         A=lambda q,d,z:np.array([x-n[0]*(q+T['e'])+t[0]*d,y-n[1]*(q+T['e'])+t[1]*d,H+z]);low=lambda q,d:min(g1(*A(q,d,0)[:2])-H,0)-.5
@@ -386,7 +395,7 @@ def sign_part():
                     rr=rs+dirn*q_
                     if not 0<rr<(rc['n']-1)*rc['st']:break
                     cp=at(rc,rr,0.);j=np.hypot(m_['x']-cp[0],m_['y']-cp[1]).argmin();ms=j*m_['st'];o=at(m_,ms,0.);u=np.array([lp(m_,'nx',ms),lp(m_,'ny',ms)]);far=-(cp[:2]-o[:2])@u;ea=lp(m_,'L',ms)+lp(m_,'sl',ms);eb=far-lp(rc,'R',rr)-lp(rc,'sr',rr)
-                    if eb-ea>w+1.2:ok=True;break
+                    if eb-ea>w+1.2 and not any(on_road(at(m_,ms,-(ea+eb)/2)[:2],u,w,v) for v in(float(at(m_,ms,-ea)[2]),float(cp[2]))):ok=True;break
                 if ok:break
             if not ok:print('exit sign without room left out',s['s']);continue
             la=(ea+eb)/2;qe=at(m_,ms,-la);c=qe[:2];H=max(float(at(m_,ms,-ea)[2]),float(at(rc,rr,lp(rc,'R',rr))[2]));bot=H+1.6;t=np.array([-u[1],u[0]]);d=-t;stats['exit signs moved']+=1;n=u
@@ -403,6 +412,25 @@ def sign_part():
             while lat>w/2-.5 and max(g1(*(p+n*lat)),g1(*(p+n*(lat+w*.45))))>H+tall-.2:lat-=.25
             deep=H-g1(*(p+n*lat))>3
             if deep:lat=w/2+.1                       # over a drop: the post is fixed to the edge of the bridge
+            bad=on_road(p+n*lat,n,w,H)
+            if bad:                            # a ramp or another road lies here: nearest free place beside it, before or after it
+                ch=chains[s['c']];sg=1 if n@[lp(ch,'nx',s['s']),lp(ch,'ny',s['s'])]>0 else -1;best=None
+                for ds in np.arange(-90,61,6.):
+                    sb=s['s']+ds
+                    if not 1<sb<length(ch)-1 or s['k'].startswith(('chev','wrongway','giveway')) and abs(ds)>20:continue
+                    u_=np.array([lp(ch,'nx',sb),lp(ch,'ny',sb)]);u_=sg*u_/np.hypot(*u_);q0=at(ch,sb,sg*float(lp(ch,'R' if sg>0 else 'L',sb)+lp(ch,'sr' if sg>0 else 'sl',sb)))
+                    for l_ in np.arange(w/2+.45,w/2+22,.75):
+                        cost=abs(l_-lat)+.14*abs(ds)
+                        if best and cost>=best[0]:continue
+                        e_=q0[:2]+u_*l_
+                        if on_road(e_,u_,w,float(q0[2])):continue
+                        gr=[g1(*(e_+u_*w*v)) for v in(-.5,0,.5)]
+                        if max(gr)>q0[2]+2.6 or min(gr)<q0[2]-2.8:continue
+                        best=(cost,q0[:2],u_,float(q0[2]),l_,ds)
+                if best is None:
+                    if bad>.35:print('no free place, left out',s['k'],s['c'],round(s['s']));stats['signs left out']+=1;continue
+                else:
+                    _,p,nn_,H,lat,ds=best;t=np.array([-nn_[1],nn_[0]])*np.sign(np.array([-nn_[1],nn_[0]])@t);n=nn_;s['s']+=ds;key=cell(*p);deep=False;stats['signs moved off a road']+=1
             c=p+n*lat;gm=max(g1(*(c+n*w*q)) for q in((-.7,-.5,0,.5,.7) if s['k']=='wrongway' else(-.5,-.25,0,.25,.5)));bot=min(max(H+(1.7 if big else .75 if s['k'].startswith('chev') else 1.6),gm+.4),H+4.2)
             if lat<w/2:bot=max(bot,H+2.4)
             d=t if s['r'] else -t;m=1 if w<1.3 else 2 if w<3.6 else 3;r=.085 if big else .035
