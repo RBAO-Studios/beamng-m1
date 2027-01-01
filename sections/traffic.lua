@@ -13,6 +13,7 @@ local TRACTORS = {
   { 'percheron', 'l370_4x2_fifthwheel_A', true }, { 'us_semi', 't83_longhaul' }, { 'us_semi', 'tc83_ext' },
 }
 local RIGIDS = { { 'md_series', 'md_60_cargobox' }, { 'percheron', 's310_4x2_box_A' }, { 'us_semi', 'tc83s_tanker' }, { 'md_series', 'md_60_flatbed' }, { 'us_semi', 'tc82s_cargobox' } }
+local HEAVY = { us_semi = true, percheron = true, md_series = true, citybus = true }
 local TRAILERS = { { 'dryvan', '53ft' }, { 'tanker', 'petroleum_3' }, { 'dryvan', '48ft' }, { 'flatbed', '48ft_wood' }, { 'tanker', 'milk_3' } }
 local CARS = { 'covet_base', 'van_cargobox', 'pickup_d45', 'covet_base' }   -- only if the game finds no cars itself
 local EURO = { { 'eu_trailers', 'box3a' }, { 'eu_trailers', 'flatbed3a_container_40ft' } }
@@ -21,6 +22,7 @@ local on, lanes, frame, dirty, ready
 local clock = 0
 local wraps, trailers, queue, checks, kicks, calls = {}, {}, {}, {}, {}, {}
 local seen = 0
+local drivers, spots = {}, {}          -- what each car is like and where it drives now
 
 local function object(id) if getObjectByID then return getObjectByID(id) end return be:getObjectByID(id) end
 local function state() return gameplay_traffic and gameplay_traffic.getState() or 'off' end
@@ -51,6 +53,14 @@ end
 local function load(f)
   if frame ~= f or not lanes then
     lanes = jsonReadFile('/levels/m1_unbroken/traffic/' .. f .. '.json')
+    for _, side in ipairs({ 'nb', 'sb' }) do                            -- metres along the carriageway
+      local s, q = 0, nil
+      for _, p in ipairs(lanes[side]) do
+        if q then s = s + math.sqrt((p[1] - q[1]) ^ 2 + (p[2] - q[2]) ^ 2) end
+        p.s, q = s, p
+      end
+    end
+    spots = {}
     frame = f
     dirty = true
   end
@@ -405,16 +415,155 @@ end
 
 function M.onVehicleResetted(id)       -- a traffic car has been placed again
   if not on or not listed(id) then return end
+  drivers[id], spots[id] = nil, nil
   kicks[id] = { from = clock, n = 1 }
   if trailers[id] then pair(id); checks[id] = { at = clock + 4 } end
 end
 
 function M.onVehicleDestroyed(id)
   if not on then return end
-  kicks[id] = nil
+  kicks[id], drivers[id], spots[id] = nil, nil, nil
   if trailers[id] then M.orphans = M.orphans or {}; table.insert(M.orphans, trailers[id].id); trailers[id], checks[id] = nil, nil end
   local o = owner(id)
   if o then forget(o) end
+end
+
+-- ---------------------------------------------------------------- speeds and overtaking
+-- The game's traffic drives at exactly the limit and never passes a moving car. Here every car gets a speed of its own,
+-- and one that comes up behind a slower one changes to the right, passes, and goes back to the left.
+
+local LANE = 3.5
+
+local function driver(id)
+  local d = drivers[id]
+  if not d then
+    local v = object(id)
+    local heavy = trailers[id] or (v and v:getJBeamFilename() ~= 'simple_traffic' and HEAVY[v:getJBeamFilename()])
+    d = { heavy = heavy and true or false, changed = -99, sent = -99 }
+    if d.heavy then d.factor = 0.82 + 0.10 * math.random() else d.factor = 0.87 + 0.20 * math.random() end
+    drivers[id] = d
+  end
+  return d
+end
+
+local function wish(d, limit)          -- m/s
+  local w = limit * KMH * d.factor
+  return d.heavy and math.min(w, 100 * KMH) or w
+end
+
+-- Where a vehicle is on the road: side, metres along, lane (1 is the left one), number of lanes, speed limit
+local function spot(v)
+  local id, p = v:getID(), v:getPosition()
+  local h = spots[id]
+  local best, bi
+  for _, side in ipairs({ 'nb', 'sb' }) do
+    local list = lanes[side]
+    local from, to = 1, #list - 1
+    if h and clock - h.t < 2 and h.side == side then from, to = math.max(1, h.i - 4), math.min(to, h.i + 6)
+    elseif h and clock - h.t < 2 then from, to = 1, 0 end
+    for i = from, to do
+      local a = list[i]
+      local d = (a[1] - p.x) ^ 2 + (a[2] - p.y) ^ 2
+      if not best or d < best then best, bi, h = d, i, { side = side, t = h and h.side == side and h.t or -99, i = i, near = d } end
+    end
+  end
+  if not bi then spots[id] = nil; return end
+  local list = lanes[h.side]
+  local res
+  for i = math.max(1, bi - 1), math.min(#list - 1, bi) do
+    local a, b = list[i], list[i + 1]
+    local l = b.s - a.s
+    local ux, uy = (b[1] - a[1]) / l, (b[2] - a[2]) / l
+    local x, y = p.x - a[1], p.y - a[2]
+    local f = x * ux + y * uy
+    if (f >= -1 and f <= l + 1) or not res then
+      local n = math.min(a[4], b[4])
+      res = { side = h.side, i = i, s = a.s + f, lat = x * uy - y * ux, n = n, limit = a[5], ux = ux, uy = uy, t = clock }
+      res.lane = math.floor(res.lat / LANE + (n + 1) / 2 + 0.5)
+    end
+  end
+  if math.abs(res.lat) > res.n * LANE / 2 + 5 or math.abs(p.z - list[res.i][3]) > 12 then spots[id] = nil; return end   -- not on the motorway
+  spots[id] = res
+  return res
+end
+
+local function lanesAhead(q, metres)   -- the smallest number of lanes over the next metres
+  local list, n = lanes[q.side], q.n
+  for i = q.i, #list do
+    n = math.min(n, list[i][4])
+    if list[i].s > q.s + metres then break end
+  end
+  return n
+end
+
+local function steer()
+  local all = {}
+  local towed = {}
+  for id, t in pairs(trailers) do towed[t.id] = id end
+  for _, v in ipairs(getAllVehicles()) do
+    if v:getActive() then
+      local q = spot(v)
+      if q then
+        local id, vel = v:getID(), v:getVelocity()
+        q.id, q.v, q.veh = id, vel.x * q.ux + vel.y * q.uy, v
+        q.half = towed[id] and 8 or trailers[id] and 4 or 3
+        q.of = towed[id]
+        all[#all + 1] = q
+      end
+    end
+  end
+  local mine = {}
+  for _, id in ipairs(gameplay_traffic.getTrafficList()) do mine[id] = true end
+  -- the nearest one ahead and behind in a lane: clear metres and speed
+  local function look(q, lane)
+    local ahead, av, behind, bv = math.huge, 0, math.huge, 0
+    for _, o in ipairs(all) do
+      if o.id ~= q.id and o.of ~= q.id and o.side == q.side then
+        local od = drivers[o.id]
+        if o.lane == lane or (od and od.lane == lane and clock - od.changed < 4) then
+          local ds = o.s - q.s
+          if ds >= 0 then
+            local g = ds - o.half - q.half
+            if g < ahead then ahead, av = g, o.v end
+          else
+            local g = -ds - o.half - (trailers[q.id] and 20 or q.half)
+            if g < behind then behind, bv = g, o.v end
+          end
+        end
+      end
+    end
+    return ahead, av, behind, bv
+  end
+  for _, q in ipairs(all) do
+    if mine[q.id] then
+      local d = driver(q.id)
+      local w = wish(d, q.limit)
+      local h = q.veh:getDirectionVector()
+      if not d.speed or math.abs(w - d.speed) > 0.3 or clock - d.sent > 5 then
+        d.speed, d.sent = w, clock
+        q.veh:queueLuaCommand(string.format('ai.setSpeedMode("limit") ai.setSpeed(%.2f)', w))
+      end
+      if clock - d.changed > 5 and q.v > 12 and h.x * q.ux + h.y * q.uy > 0.98 and q.lane >= 1 and q.lane <= q.n then
+        local to
+        local ahead, av = look(q, q.lane)
+        if ahead < 25 + 1.3 * q.v and av < w - 1.5 and av > 5 and q.lane < lanesAhead(q, 400) then
+          local a2, av2, b2, bv2 = look(q, q.lane + 1)
+          if (a2 > 45 or (a2 > 20 and av2 > av + 2)) and av2 > av - (a2 > 120 and 99 or 0) or a2 == math.huge then
+            if b2 > 15 + math.max(0, bv2 - q.v) * 6 then to = 1 end
+          end
+        elseif q.lane > 1 then
+          local a2, av2, b2, bv2 = look(q, q.lane - 1)
+          if (a2 > 90 or (a2 > 30 and av2 > w - 1)) and b2 > 18 + math.max(0, bv2 - q.v) * 6 then to = -1 end
+        end
+        if to then
+          d.changed, d.lane = clock, q.lane + to
+          M.passes = (M.passes or 0) + (to > 0 and 1 or 0)
+          M.returns = (M.returns or 0) + (to < 0 and 1 or 0)
+          q.veh:queueLuaCommand(string.format('ai.laneChange(nil, %.0f, %.2f)', math.max(45, q.v * (d.heavy and 3.2 or 2.4)), to * LANE))
+        end
+      end
+    end
+  end
 end
 
 -- Cars start with the speed of the road, not from standing in front of everyone. The trailer gets the same push.
@@ -449,7 +598,7 @@ local function kick(id)
   local i, a = d1 <= d2 and i1 or i2, d1 <= d2 and t1 or t2
   local q = along(side, i, a, 0)
   if not q or q.dx * d.x + q.dy * d.y < 0.99 then return end            -- only when it points along the road
-  local target = math.min(lanes[side][i][5] * KMH * 0.85, t and 24 or 26)
+  local target = math.min(wish(driver(id), lanes[side][i][5]) * 0.93, t and 25 or 28)
   if now > target - 3 or not clearAhead(id, p, d, 45) then return end
   M.pushes = (M.pushes or 0) + 1
   push(v, d, target, t and 0.6 or 0.4)
@@ -466,7 +615,7 @@ function M.moved(f)                    -- from m1_stream: the map has a new cent
   if busy() and dirty then apply() end
 end
 
-local watch, last, still = 0, {}, {}
+local watch, beat, last, still = 0, 0, {}, {}
 local function update(dt)
   clock = clock + dt
   local f = m1_stream and m1_stream.info().frame
@@ -509,6 +658,8 @@ local function update(dt)
   watch = watch + dt
   if watch < 0.25 then return end
   watch = 0
+  beat = beat + 1
+  if beat % 2 == 0 and state() == 'on' and lanes and not dirty then steer() end
   local active = busy()
   if active ~= M.active then M.active = active; m1_stream.wide(active) end
   if state() ~= 'on' then return end
@@ -560,12 +711,13 @@ end
 function M.info()
   local n, c = 0, 0
   for _, t in pairs(trailers) do n = n + 1; if t.attached then c = c + 1 end end
-  return { on = on, frame = frame, dirty = dirty, state = state(), resets = M.resets, cost = M.cost, trailers = n, attached = c, places = calls, back = M.back, stuck = M.stuck, pushes = M.pushes, error = M.error }
+  return { on = on, frame = frame, dirty = dirty, state = state(), resets = M.resets, cost = M.cost, trailers = n, attached = c, places = calls, back = M.back, stuck = M.stuck, pushes = M.pushes, passes = M.passes, returns = M.returns, error = M.error }
 end
 
 function M.start()
   clock, lanes, frame, dirty, ready = 0, nil, nil, true, false
   trailers, queue, checks, kicks, calls, last, still = {}, {}, {}, {}, {}, {}, {}
+  drivers, spots = {}, {}
   M.error, M.errors, M.active, M.recent, M.orphans = nil, nil, nil, nil, nil
   math.randomseed(os.time())
   seen = math.random(0, 20)
