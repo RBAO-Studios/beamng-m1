@@ -10,7 +10,7 @@ This is an early playtest, made by **RBAO Studio Development** and **Claude** (A
 
 ## Download and play
 
-1. Download `m1_unbroken_playtest.zip` (2.07 GB) from the [Releases page](https://github.com/RBAO-Studios/beamng-m1/releases).
+1. Download `m1_unbroken_playtest.zip` (2.08 GB) from the [Releases page](https://github.com/RBAO-Studios/beamng-m1/releases).
 2. Close BeamNG.drive.
 3. Put the zip in your BeamNG `mods` folder. **Do not unpack it.** To find the folder, open the BeamNG launcher, choose **Manage User Folder**, open the folder, then `mods`.
 4. Keep at least 6 GB free on that drive, because the game stores its own copy of the roads as you drive.
@@ -23,16 +23,20 @@ The green **Code** button downloads the build scripts and an early test level, n
 ### What to expect
 
 - It was built for BeamNG.drive 0.41.
-- Our test PC (GTX 1060 6 GB, Ryzen 5 1600X, 16 GB of memory) runs it at about 30 to 45 fps.
+- Our test PC (GTX 1060 6 GB, Ryzen 5 1600X, 16 GB of memory) runs it at about 30 to 45 fps without traffic, and about 25 to 29 fps with seven traffic cars.
 - The first drive through each area stutters, with pauses of up to half a second, while the game converts the road. The second time is much smoother.
-- This version has no AI traffic. Parked cars are only scenery.
-- Nobody has yet tested this exact download on its own, or on another PC. If it does not load, please tell us.
+- AI traffic is included. Add it with the game's own spawn traffic button. About one vehicle in three is a truck, some with trailers. Traffic stays on the motorway.
+- Traffic is new. In a busy test with 11 vehicles, one car stopped dead and caused a pile-up. Night driving, lane ends and the joins between sections are not yet tested with traffic.
+- Parked cars are only scenery.
+- The first time you choose a far start point, such as Brisbane, the game can look frozen for more than 30 seconds. Give it a minute.
+- It has only been tested on that one PC. If it does not load on yours, please tell us.
 
 ## What is in the map
 
 - Both carriageways, with ramps, bridges, tunnels, barriers and lane markings
 - Road signs along the route
 - Rest areas and service centres
+- AI traffic with cars, trucks and trailers
 - Bushland, sugar cane, bananas and blueberries where they grow
 - Buildings and streets beside the motorway around Tweed Heads, the Gold Coast and Brisbane
 - A route map window, and many places to start from
