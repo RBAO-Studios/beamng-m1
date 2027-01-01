@@ -327,6 +327,24 @@ def sign_part():
     import sign_check as SC
     def on_road(c,n,w,H):                       # how far a sign's posts or its low board reach into any road
         m=1 if w<1.3 else 2 if w<3.6 else 3;h=[SC.on(c+n*(0 if m==1 else (i/(m-1)-.5)*w*.66),H-2.5,H+5.,-.12) for i in range(m)]+[SC.on(c+n*v*w,H-1.,H+5.,.25) for v in(-.5,.5)];return max([x[0]+.13 for x in h if x],default=0)
+    def hides(c,d,w,z0,z1):                     # does a sign here stand close before or behind another one that looks the same way
+        d=np.array(d)/np.hypot(*d);r=np.array([-d[1],d[0]])
+        for g in rep:
+            v=np.array(g['c'][:2])-c
+            if abs(v[0])<32 and abs(v[1])<32 and d@g['d'][:2]>.8 and abs(v@d)<26 and (g['w']+w)/2-abs(v@r)>.1 and min(z1,g['c'][2]+g['h']/2)-max(z0,g['c'][2]-g['h']/2)>.1:return True
+        return False
+    def cant_post(s,p,n,H):                     # the post of an overhead sign stands on no road: further out, or a little before or after
+        if not on_road(p+n*1.7,n,.5,H):return p,n,H,1.7
+        ch=chains[s['c']];sg=1 if n@[lp(ch,'nx',s['s']),lp(ch,'ny',s['s'])]>0 else -1;best=None
+        for ds in np.arange(-150,61,5.):
+            sb=s['s']+ds
+            if not 1<sb<length(ch)-1:continue
+            u_=np.array([lp(ch,'nx',sb),lp(ch,'ny',sb)]);u_=sg*u_/np.hypot(*u_);q0=at(ch,sb,sg*float(lp(ch,'R' if sg>0 else 'L',sb)+lp(ch,'sr' if sg>0 else 'sl',sb)))
+            for o in np.arange(1.,9.,.5):
+                cost=abs(o-1.7)*3+.15*abs(ds)
+                if (best is None or cost<best[0]) and not on_road(q0[:2]+u_*o,u_,.5,float(q0[2])):best=(cost,q0[:2],u_,float(q0[2]),o)
+        if best is None:print('overhead post on a road',s['k'],s['c'],round(s['s']));return p,n,H,1.7
+        stats['overhead posts moved']+=1;return best[1:]
     def kit(s):                                 # overhead equipment made of several faces
         x,y,H=s['x']-CX,s['y']-CY,s['h'];n=np.array([s['nx'],s['ny']]);t=np.array([s['tx'],s['ty']]);T=s['t'];qL,qR=-T['e'],T['e2'];key=cell(x,y)
         A=lambda q,d,z:np.array([x-n[0]*(q+T['e'])+t[0]*d,y-n[1]*(q+T['e'])+t[1]*d,H+z]);low=lambda q,d:min(g1(*A(q,d,0)[:2])-H,0)-.5
@@ -364,7 +382,9 @@ def sign_part():
         elif s['m']=='portb':crate(0,-4.9,6.35,8.,3.2,.16);face(key,'ledm',T['msg'],A(0,-5.08,7.2),-t)
         elif s['m']=='crown':face(key,'crownp',0,A((qR+qL)/2,-5.17,8.72),-t)
         stats['overhead units']+=1
+    S.sort(key=lambda s:(s['m'] not in('cant','gantry','plate'),-F[(s['k'],json.dumps(s.get('t')))]['fw'] if (s['k'],json.dumps(s.get('t'))) in F else 0))   # big ones first, small ones give way
     for s in S:
+        posts=None
         if (s['x'],s['y'],s['m'],s.get('up'))in seen:print('two signs in one place, kept the first',s['k'],s['s']);continue
         seen.add((s['x'],s['y'],s['m'],s.get('up')))
         if s['m'] in('tgan','vgan','tsig','tins','crown','portb'):kit(s);continue
@@ -373,13 +393,14 @@ def sign_part():
         elif s['m'] in('cant','gantry'):
             hb=F[('sb_cx','null')]['fh']+.12;d=-t;big=True
             if s['m']=='cant':
-                c=p-n*(w/2-1.);bot=H+5.7+(hb if s.get('up') else 0)
+                p,n,H,po=cant_post(s,p,n,H);d=-np.array([-n[1],n[0]])*np.sign(np.array([-n[1],n[0]])@t);key=cell(*p);posts=[] if s.get('up') else [list(map(float,p+n*po))];c=p-n*(w/2-1.);bot=H+5.7+(hb if s.get('up') else 0)
                 if not s.get('up'):
-                    q=p+n*1.7
+                    q=p+n*po
                     for M in(V[key],COL[key]):box(M,*q,min(g1(*q),H)-.6,bot+h-.25,1,0,.17,.17,'m1_steel')
-                    for z_ in(.3,.72):L=w*.5+1.2;box(V[key],*(q-n*L/2+t*.2),bot+h*z_,bot+h*z_+.16,n[0],n[1],L/2,.08,'m1_steel')
+                    for z_ in(.3,.72):L=w*.5+po-.5;box(V[key],*(q-n*L/2+t*.2),bot+h*z_,bot+h*z_+.16,n[0],n[1],L/2,.08,'m1_steel')
             else:
                 span=s['w']+4.4;c=p-n*(3+s['w']/2);bot=H+5.9;qs=[p+n*1.4,p-n*(span+.8)]
+                posts=[list(map(float,q)) for q in qs]
                 for q in qs:
                     for M in(V[key],COL[key]):box(M,*q,min(g1(*q),H)-.6,bot+h*.75,1,0,.2,.2,'m1_steel')
                 for z_ in(.35,.7):box(V[key],*((qs[0]+qs[1])/2+t*.3),bot+h*z_,bot+h*z_+.22,n[0],n[1],span/2+1.1,.11,'m1_steel')
@@ -395,8 +416,9 @@ def sign_part():
                     rr=rs+dirn*q_
                     if not 0<rr<(rc['n']-1)*rc['st']:break
                     cp=at(rc,rr,0.);j=np.hypot(m_['x']-cp[0],m_['y']-cp[1]).argmin();ms=j*m_['st'];o=at(m_,ms,0.);u=np.array([lp(m_,'nx',ms),lp(m_,'ny',ms)]);far=-(cp[:2]-o[:2])@u;ea=lp(m_,'L',ms)+lp(m_,'sl',ms);eb=far-lp(rc,'R',rr)-lp(rc,'sr',rr)
-                    if eb-ea>w+1.2 and not any(on_road(at(m_,ms,-(ea+eb)/2)[:2],u,w,v) for v in(float(at(m_,ms,-ea)[2]),float(cp[2]))):ok=True;break
+                    if eb-ea>w+1.2 and not any(on_road(at(m_,ms,-(ea+eb)/2)[:2],u,w,v) for v in(float(at(m_,ms,-ea)[2]),float(cp[2]))) and not hides(at(m_,ms,-(ea+eb)/2)[:2],-np.array([-u[1],u[0]]),w,float(cp[2])-.5,float(cp[2])+4.5):ok=True;break
                 if ok:break
+            if ok and any(g['k']=='gore' and np.hypot(g['c'][0]-cp[0],g['c'][1]-cp[1])<45 for g in rep):stats['second exit signs left out']+=1;continue
             if not ok:print('exit sign without room left out',s['s']);continue
             la=(ea+eb)/2;qe=at(m_,ms,-la);c=qe[:2];H=max(float(at(m_,ms,-ea)[2]),float(at(rc,rr,lp(rc,'R',rr))[2]));bot=H+1.6;t=np.array([-u[1],u[0]]);d=-t;stats['exit signs moved']+=1;n=u
             for M in(V[key],COL[key]):box(M,*(c-d*.055),min(g1(*c),H)-.6,bot+h*.92,1,0,.035,.035,'m1_post')
@@ -413,6 +435,8 @@ def sign_part():
             deep=H-g1(*(p+n*lat))>3
             if deep:lat=w/2+.1                       # over a drop: the post is fixed to the edge of the bridge
             bad=on_road(p+n*lat,n,w,H)
+            hid=lambda e,u__,H_:hides(e,t if s['r'] else -t,w,H_+1.6,H_+1.6+h)
+            if not bad and hid(p+n*lat,n,H):bad=.2;stats['signs that hid another']+=1
             if bad:                            # a ramp or another road lies here: nearest free place beside it, before or after it
                 ch=chains[s['c']];sg=1 if n@[lp(ch,'nx',s['s']),lp(ch,'ny',s['s'])]>0 else -1;best=None
                 for ds in np.arange(-90,61,6.):
@@ -423,7 +447,7 @@ def sign_part():
                         cost=abs(l_-lat)+.14*abs(ds)
                         if best and cost>=best[0]:continue
                         e_=q0[:2]+u_*l_
-                        if on_road(e_,u_,w,float(q0[2])):continue
+                        if on_road(e_,u_,w,float(q0[2])) or hid(e_,u_,float(q0[2])):continue
                         gr=[g1(*(e_+u_*w*v)) for v in(-.5,0,.5)]
                         if max(gr)>q0[2]+2.6 or min(gr)<q0[2]-2.8:continue
                         best=(cost,q0[:2],u_,float(q0[2]),l_,ds)
@@ -442,7 +466,7 @@ def sign_part():
             k=len(poly);P=np.array([at3(u,v,0) for u,v in poly]);uv=np.array(poly);uv[:,1]=1-uv[:,1];fan=np.array([[0,i,i+1] for i in range(1,k-1)])
             V[key].add(np.c_[P,np.tile([d[0],d[1],0],(k,1)),uv],fan,f['mat']);B_=np.array([at3(u,v,-.012) for u,v in poly]);V[key].add(np.c_[B_,np.tile([-d[0],-d[1],0],(k,1)),0*uv],fan[:,::-1],'m1_sign_back')
         cc=c-d*.006;box(COL[key],*cc,bot,bot+h,R[0],R[1],w/2,.02,'m1_steel');stats['signs']+=1
-        rep.append(dict(k=s['k'],mat=f['mat'],c=[*map(float,c),bot+h/2],d=list(map(float,d)),w=w,h=h,s=s['s'],chain=s['c'],bot=float(bot-H)))
+        rep.append(dict(**({} if posts is None else dict(posts=posts)),k=s['k'],mat=f['mat'],c=[*map(float,c),bot+h/2],d=list(map(float,d)),w=w,h=h,s=s['s'],chain=s['c'],bot=float(bot-H)))
     json.dump(rep,open(W+'placed.json','w'))
     for k in list(V):v,cc=V[k].done(cen(k)),COL[k].done(cen(k));emit(nm('sign',*k),'M1_signs',k,[('sign_a3',v)]+([('Colmesh-1',cc)] if cc else []),'Collision Mesh' if cc else 'None')
 def site_part():

@@ -22,8 +22,8 @@ if __name__=='__main__':
     bad=[]
     for g in json.load(open(W+'placed.json')):
         c=np.array(g['c']);d=np.array(g['d'][:2]);r=np.array([-d[1],d[0]]);w=g['w'];m=1 if w<1.3 else 2 if w<3.6 else 3;b0=c[2]-g['h']/2;road=b0-g['bot'];h=None
-        for i in range(m):
-            q=c[:2]+r*(0 if m==1 else (i/(m-1)-.5)*w*.66);h=max([x for x in(h,on(q,road-2.5,c[2]+g['h']/2)) if x],default=None)
+        for q in [np.array(q) for q in g['posts']] if 'posts' in g else [c[:2]+r*(0 if m==1 else (i/(m-1)-.5)*w*.66) for i in range(m)]:
+            h=max([x for x in(h,on(q,road-2.5,c[2]+g['h']/2)) if x],default=None)
         for v in(-.5,.5):                    # the board itself, when it hangs low over a lane
             if b0-road<4.5:x=on(c[:2]+r*v*w,road-1.,c[2]+g['h']/2,.35);h=max([y for y in(h,x) if y],default=None)
         if h:bad.append((g['k'],g['chain'],round(g['s']),round(w,1),[round(h[0],2),h[1],round(h[2])],[round(float(v)) for v in c[:2]]))

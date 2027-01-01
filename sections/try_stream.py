@@ -29,7 +29,7 @@ core_camera={getCameraDataById=function() end}
 function getPlayerVehicle() return veh end function getAllVehicles() return {veh} end
 function quatFromDir() end
 spawn={safeTeleport=function(v,p) CAR=vec3(p.x,p.y,p.z) end}
-S=(loadstring or load)(SRC)()
+S=assert((loadstring or load)(SRC))()
 items=0
 local I={} I.__index=I function I:getPosition() return self.p end function I:getKey() return self end function I:getUid() return 1 end
 local D={createNewItem=function(s,k,m,z) assert(k and z>0.1 and z<5,z);return setmetatable({p=m.p},I) end,addItem=function(s,i) return i end,
@@ -37,7 +37,7 @@ updateItem=function(s,k,from,kd,m,z) assert(from.x==k.p.x and from.y==k.p.y and 
 scenetree.findObject=function(n) return n=='theForest' and {getData=function() return D end} or {name=n,getField=function() SUN=((SUN or 27)+91)%180-90;return tostring(SUN) end,setField=function(s,f,i,v) assert(tonumber(v)>=1 and tonumber(v)<=20000,v) end,flush=function() end,reload=function() reloadsM=reloadsM+1 end} end
 function QuatF() return {getMatrix=function() return {setPosition=function(s,p) s.p=p end} end} end
 function log(a,b,c) error(c) end
-T=(loadstring or load)(TRE)()
+T=assert((loadstring or load)(TRE))()
 '''.replace('TRE','[==['+open('stream_trees.lua').read()+']==]').replace('SRC','[==['+open('stream.lua').read()+']==]'))
 S=g.S;I=json.load(open(D+'index.json'))
 near=I['spawns'][0]

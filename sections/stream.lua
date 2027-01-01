@@ -62,7 +62,7 @@ local function make(set, i)
   o:setField('shapeName', 0, p.f)
   o:setField('collisionType', 0, 'None')
   o:setField('decalType', 0, 'None')
-  o:setPosition(vec3(p.x + dx, p.y + dy, 0))
+  o:setPosition(vec3(p.x + dx, p.y + dy, index.lift or 0))   -- lift: the game has its own solid floor at height 0, roads below the sea need room
   o.canSave = false
   o:registerObject('m1s_' .. set.frame .. '_' .. i)
   if set.group then set.group:addObject(o) end

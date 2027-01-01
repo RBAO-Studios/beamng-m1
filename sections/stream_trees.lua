@@ -78,7 +78,7 @@ local function plant(c, j)
   local list = free[p[i + 1]]
   local it = list and table.remove(list)
   if not it then T.stats.short = T.stats.short + 1; return end
-  move(it, p[i + 2] / 100 + c.dx, p[i + 3] / 100 + c.dy, p[i + 4] / 100, p[i + 5] / 1000, p[i + 6] / 1000)
+  move(it, p[i + 2] / 100 + c.dx, p[i + 3] / 100 + c.dy, p[i + 4] / 100 + (index.lift or 0), p[i + 5] / 1000, p[i + 6] / 1000)
   c.items[#c.items + 1] = it
 end
 

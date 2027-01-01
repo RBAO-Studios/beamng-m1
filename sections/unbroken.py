@@ -8,7 +8,8 @@ os.makedirs(B+'/art',exist_ok=True);shutil.rmtree(B+'/trees',ignore_errors=True)
 def seam(j):                               # line between section j and j+1, in the model's own frame
     s=R[j-1]['nb'][1];d=C.at(nb,s+30,0.)[:2]-C.at(nb,s-30,0.)[:2];d/=np.hypot(*d);return C.at(nb,s,0.)[:2],d
 HOW=os.environ.get('SOLID','joined')
-idx=dict(sections=[],pieces=[],seams=[],spawns=[],cells=[],plants=[]);M={};plants={};items={};paths=dict(nb=[],sb=[])
+LIFT=20.                                 # metres the whole map stands higher: BeamNG keeps a solid floor at height 0 in levels without terrain (Tugun tunnel: -5.8 m)
+idx=dict(lift=LIFT,sections=[],pieces=[],seams=[],spawns=[],cells=[],plants=[]);M={};plants={};items={};paths=dict(nb=[],sb=[])
 KIND=dict(ground='ground',road='road',barrier='barrier',sign='sign',site='site',town='town')
 def box(path):                             # half the side of the square a piece covers, about its position
     t=open(path).read(400000);m=re.search(r'-p-a" count="\d+">([^<]*)',t);v=np.array(m.group(1).split(),float);v=v[:len(v)//3*3].reshape(-1,3);return float(np.abs(v[:,:2]).max())
@@ -41,8 +42,8 @@ for n,j in enumerate(SEC,1):
     for k,v in json.load(open(src+'/art/forest/managedItemData.json')).items():items.setdefault(k,v)
     g=json.load(open(W+'ground_tex.json'));u=json.load(open(W+'ground_tex_u.json'));assert all(q in g[k] for k in u for q in u[k]),'a ground picture is missing'
     sec=dict(c=c,title=R[j-1]['title'],first=first,last=len(idx['pieces']),number=j,level='/levels/'+lv(j));T=json.load(open(src+'/m1_test.json'))
-    for q in T['spawns']:idx['spawns'].append(dict(s=n,name=f"s{j}_{q['name'][6:]}",title=q['title'],desc=q['desc'],pos=q['pos'],dir=q['dir']))
-    for k in('nb','sb'):paths[k].append([[round(p[0]+c[0],2),round(p[1]+c[1],2),p[2]] for p in T['path'][k]])
+    for q in T['spawns']:idx['spawns'].append(dict(s=n,name=f"s{j}_{q['name'][6:]}",title=q['title'],desc=q['desc'],pos=[q['pos'][0],q['pos'][1],round(q['pos'][2]+LIFT,3)],dir=q['dir']))
+    for k in('nb','sb'):paths[k].append([[round(p[0]+c[0],2),round(p[1]+c[1],2),round(p[2]+LIFT,2)] for p in T['path'][k]])
     if n<len(SEC):p,d=seam(j);idx['seams'].append(dict(p=p.round(3).tolist(),d=d.round(8).tolist()))
     # plants, cut at the lines
     z=dict(np.load(W+'trees.npz'));P=z['P'];keep=np.load(W+'dm.npy')<130.   # real plants only beside the road, pictures stand further out

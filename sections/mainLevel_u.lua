@@ -116,7 +116,7 @@ function M.onClientStartMission()
     m1_map.onOtherSection = function(target)
       for n, s in ipairs(data.sections) do
         if '/levels/' .. target.level == s.level then
-          m1_stream.place(n, vec3(target.pos[1], target.pos[2], target.pos[3]), vec3(target.dir[1], target.dir[2], target.dir[3]))
+          m1_stream.place(n, vec3(target.pos[1], target.pos[2], target.pos[3] + (data.lift or 0)), vec3(target.dir[1], target.dir[2], target.dir[3]))
           return
         end
       end
