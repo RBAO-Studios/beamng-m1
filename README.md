@@ -4,11 +4,19 @@ Drive the M1 and Pacific Highway from Wahroonga in Sydney to Bald Hills in Brisb
 
 This is an early playtest, made by **RBAO Studio Development** and **Claude** (Anthropic's AI).
 
-![Four views of the Queensland end: a motorway, side streets, a car park and the end of the map](docs/brisbane-preview.jpg)
+![A yellow car on the Hawkesbury River bridge at sunset, with the title M1 Sydney to Brisbane](docs/title.jpg)
 
-*Quick preview pictures from our own tools, not screenshots. The game looks better.*
+| | |
+| --- | --- |
+| ![Hawkesbury River bridge from the air](docs/hawkesbury-river-bridge-aerial.jpg) Hawkesbury River bridge | ![Mooney Mooney Creek bridge](docs/mooney-mooney-creek-bridge.jpg) Mooney Mooney Creek bridge |
+| ![A truck on the motorway near Mount White](docs/truck-traffic-mount-white.jpg) Truck traffic near Mount White | ![Green hills beside the Coffs Harbour bypass](docs/coffs-harbour-bypass.jpg) Coffs Harbour bypass |
+| ![The Queensland border sign](docs/queensland-border.jpg) Queensland border | ![Gateway Bridge in Brisbane](docs/gateway-bridge-brisbane.jpg) Gateway Bridge, Brisbane |
+
+*Taken in the game with graphics settings raised. Brightness and colour were adjusted afterwards.*
 
 ## Download and play
+
+> **The download is still being uploaded.** The link will appear here as soon as it is ready.
 
 1. Download `m1_unbroken_playtest.zip` (2.08 GB) from the [Releases page](https://github.com/RBAO-Studios/beamng-m1/releases).
 2. Close BeamNG.drive.
