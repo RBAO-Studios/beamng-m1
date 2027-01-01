@@ -36,8 +36,10 @@ M+=[mat('m1_wall','CONCRETE',baseColorFactor=[.43,.35,.24,1],roughnessFactor=.85
  mat('m1_door','METAL',baseColorFactor=[.025,.085,.06,1],roughnessFactor=.5),mat('m1_glass','METAL',baseColorFactor=[.19,.26,.28,1],roughnessFactor=.2),mat('m1_wood','WOOD',baseColorFactor=[.21,.107,.045,1],roughnessFactor=.75),mat('m1_signblue','METAL',baseColorFactor=[.007,.06,.31,1],roughnessFactor=.45)]
 for o in objs:
     if o['name'].startswith('rest_'):n_=o['name'];M.append(mat(f'm1_site_{n_}','CONCRETE',baseColorMap=T(f'm1_site_{n_}_b.color.png').replace('/textures/','/signs/'),roughnessFactor=.85))
-M+=[mat('m1_'+n,'METAL' if n[0]=='r' else 'CONCRETE',baseColorFactor=[*c,1],roughnessFactor=r_) for n,c,r_ in(('w_cream',(.55,.47,.34),.9),('w_brick',(.27,.105,.065),.9),('w_white',(.68,.67,.63),.8),('w_grey',(.33,.34,.34),.8),('w_tan',(.42,.33,.22),.9),('r_terra',(.33,.115,.06),.8),('r_grey',(.25,.265,.27),.5),('r_dark',(.055,.06,.065),.55),('r_red',(.2,.045,.035),.55),('r_light',(.5,.51,.5),.5),('brand',(.02,.12,.33),.45))]
+WTEX=dict(w_cream='render',w_brick='brick',w_white='board',w_grey='board',w_tan='render',r_terra='rooftile',r_grey='corr',r_dark='rooftile',r_red='corr',r_light='corr')   # pictures of walls and roofs, near white, coloured by the factor
+M+=[mat('m1_'+n,'METAL' if n[0]=='r' else 'CONCRETE',**(dict(baseColorMap=T('m1_'+WTEX[n]+'_b.color.png'),useAnisotropic=True,baseColorFactor=[min(1,v*1.3) for v in c]+[1]) if n in WTEX else dict(baseColorFactor=[*c,1])),roughnessFactor=r_) for n,c,r_ in(('w_cream',(.55,.47,.34),.9),('w_brick',(.27,.105,.065),.9),('w_white',(.68,.67,.63),.8),('w_grey',(.33,.34,.34),.8),('w_tan',(.42,.33,.22),.9),('r_terra',(.33,.115,.06),.8),('r_grey',(.25,.265,.27),.5),('r_dark',(.055,.06,.065),.55),('r_red',(.2,.045,.035),.55),('r_light',(.5,.51,.5),.5),('brand',(.02,.12,.33),.45))]
 M+=[mat('m1_p_'+n,'CONCRETE',baseColorMap=T('m1_pic_house_b.color.png'),baseColorFactor=[min(1,v*1.22) for v in c]+[1],roughnessFactor=.8) for n,c in dict(cream=(.55,.47,.34),brick=(.27,.105,.065),white=(.68,.67,.63),grey=(.33,.34,.34),tan=(.42,.33,.22)).items()]
+M+=[mat('m1_city','CONCRETE',baseColorMap=T('m1_city_b.color.png'),roughnessFactor=.75,useAnisotropic=True),mat('m1_street','ASPHALT',baseColorMap=T('m1_street_b.color.png'),roughnessFactor=.9,useAnisotropic=True),mat('m1_lot','ASPHALT',baseColorMap=T('m1_lot_b.color.png'),roughnessFactor=.9,useAnisotropic=True)]
 M.append(mat('m1_sign_back','METAL',baseColorFactor=[.27,.29,.3,1],roughnessFactor=.6))
 json.dump({m['name']:m for m in M},open(f'{B}/art/m1.materials.json','w'),indent=2)
 # scene
@@ -68,7 +70,7 @@ json.dump(dict(title=f'M1 section {RID} of {len(REGIONS)}: {RG["title"]}',descri
 # trees and bushes: BeamNG's own plants, only pointed at, with copies of their material definitions
 if os.path.exists(W+'trees.npz'):
     from trees import KIND,SOLID
-    z=np.load(W+'trees.npz');os.makedirs(f'{B}/art/forest',exist_ok=True);shutil.rmtree(f'{B}/forest',ignore_errors=True);os.makedirs(f'{B}/forest');D_={};cnt={}
+    z=np.load(W+('trees_base.npz' if RID>=12 and os.path.exists(W+'trees_base.npz') else 'trees.npz'));os.makedirs(f'{B}/art/forest',exist_ok=True);shutil.rmtree(f'{B}/forest',ignore_errors=True);os.makedirs(f'{B}/forest');D_={};cnt={}
     key=np.char.add(np.char.add('m1_',z['n']),np.where((z['d']<SOLID)&(z['bush']==0),'_solid',''))
     for n in np.unique(key).tolist():
         w=np.where(key==n)[0];k=n[3:].replace('_solid','');bush=bool(z['bush'][w[0]]);c_,s_=np.cos(z['yaw'][w]),np.sin(z['yaw'][w]);P=z['P'][w];sc=z['s'][w];cnt[n]=len(w)

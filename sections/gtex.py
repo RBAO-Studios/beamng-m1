@@ -24,6 +24,10 @@ def nrm(h,k):                            # OpenGL normal map from a tiling heigh
 c3=lambda *a:np.array(a)
 from rasterio.features import rasterize;from affine import Affine;import shapely
 CANE=[(shapely.Polygon(o['p'][0]),dict(tall=1,short=2).get(o['state'],3 if o['col'][0]>.33 else 4)) for o in (json.load(open(W+'plots.json')) if RID>8 and os.path.exists(W+'plots.json') else [])]   # the cane fields
+CITY=None
+if RID>=12:
+    import city
+    _m=city.mask_shapes();CITY=(shapely.STRtree([q[0] for q in _m]),_m)
 G=json.load(open(W+'ground_tex.json'));RT=TR.RT
 _b=RT.data.min(0)-26000+[CX,CY],RT.data.max(0)+26000+[CX,CY];src=[]
 for i,r in enumerate(INFO['bands']):
@@ -53,6 +57,14 @@ def ground_tex(name,x0,y0,size,px):      # image row 0 = north
         ra=rasterize([(g_,v_) for g_,v_ in CANE],(px,px),transform=Affine(size/px,0,x0,0,-size/px,y0+size),dtype='int32')if CANE else None
         for v_,c_ in((1,c3(.070,.110,.028)),(2,c3(.085,.125,.038)),(3,c3(.190,.140,.085)),(4,c3(.120,.085,.055))):
             t=((ra==v_)*(.72 if v_<3 else .6))[...,None];col=col*(1-t)+c_*(.8+.4*a2)[...,None]*t
+    if CITY and size<9000:               # streets, car parks and yards, averaged from half a pixel
+        bx=shapely.box(x0,y0,x0+size,y0+size);w=CITY[0].query(bx)
+        if len(w):
+            for v_,c_,f_ in((2,c3(.155,.15,.14),.8),(1,c3(.085,.085,.087),.92)):
+                L_=[CITY[1][i][0] for i in w if CITY[1][i][1]==v_]
+                if not L_:continue
+                ra=rasterize(L_,(2*px,2*px),transform=Affine(size/px/2,0,x0,0,-size/px/2,y0+size),dtype='uint8').reshape(px,2,px,2).mean((1,3))
+                t=(ra*f_)[...,None];col=col*(1-t)+c_*(.85+.3*a2)[...,None]*t
     col*=(.62+.76*(.5*a2+.5*rng.random((px,px))))[...,None]*(.86+.28*a1)[...,None];dds(f'{OUT}/{name}_b.color.dds',Image.fromarray((np.clip(srgb(col),0,1)*255+.5).astype(np.uint8)))
 def one(a):
     global rng

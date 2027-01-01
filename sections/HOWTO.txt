@@ -14,3 +14,5 @@ view/ and look.py draw quick previews without the game.
 Data credits: Overture Maps / OpenStreetMap (rest areas, buildings), Meta/WRI canopy heights (trees, CC BY 4.0).
 
 Queensland (sections 12 to 14, model version 1798775886-8ff5, data6): cut13.py once, terrain.py with and without UNB, q15.sh (roads to level), q16.sh (unbroken ground, barriers, solid tiles), q13.sh 12 13 14 (plants, picture trees, unbroken level), route.py with M1DATA=data6, try_stream.py, pack.py, pack_u.py, publish.sh.
+
+City look of sections 12 to 14: citytex.py (pictures), city_data.py (streets, outlines from poi_q, poi_n), city.py (used by build.py town), then q17.sh, q13.sh 12 13 14, pack, publish.

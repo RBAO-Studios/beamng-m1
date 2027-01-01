@@ -11,4 +11,4 @@ def pack(name,files):
 for w in what:
     if w=='shared':pack('m1_shared',[(f,'art/m1/textures/'+os.path.basename(f)) for f in glob.glob('shared/*')]+[(f,'art/m1/signs/'+os.path.basename(f)) for f in glob.glob('signs/tex/*')]+[(os.path.join(a,f),os.path.relpath(os.path.join(a,f),'extra')) for a,_,fs in os.walk('extra') for f in fs])
     else:
-        d=f'{root}/levels/{w}';F=[os.path.join(a,f) for a,_,fs in os.walk(d) for f in fs];G=[(f,os.path.relpath(f,root)) for f in F];T=[g for g in G if re.search(r'/shapes/(town|skyline)_',g[1])] if w[3:5]>='13' else [];T and pack(w+'_town',T);pack(w+'_shapes',[g for g in G if '/shapes/' in g[1] and g not in T]);pack(w,[g for g in G if '/shapes/' not in g[1]])
+        d=f'{root}/levels/{w}';F=[os.path.join(a,f) for a,_,fs in os.walk(d) for f in fs];G=[(f,os.path.relpath(f,root)) for f in F];T=[g for g in G if re.search(r'/shapes/(town|skyline|suburb)_',g[1])] if w[3:5]>='13' else [];T and pack(w+'_town',T);pack(w+'_shapes',[g for g in G if '/shapes/' in g[1] and g not in T]);pack(w,[g for g in G if '/shapes/' not in g[1]])

@@ -23,7 +23,7 @@ def fan(M,p,z,mat,up=True):
     for t in shapely.constrained_delaunay_triangles(shapely.Polygon(p)).geoms:
         v=ccw(np.array(t.exterior.coords[:3]));v=v if up else v[::-1];M.add(np.c_[v,np.full(3,z),np.tile([0,0,1. if up else -1.],(3,1)),v/8],[[0,1,2]],mat)
 def hip(M,c,a,b,X,Y,z,rise,ov,mat,gable):  # roof with a ridge along the long side
-    X+=ov;Y+=ov;r=X-(0 if gable else Y*.95);r=max(r,.1);P=lambda x,y,h:[*(c+a*x+b*y),z+h];A,B,C_,D=P(-X,-Y,0),P(X,-Y,0),P(X,Y,0),P(-X,Y,0);E,F=P(-r,0,rise),P(r,0,rise);uv=[(0,0),(X/2,0),(X/2,1),(0,1)]
+    X+=ov;Y+=ov;r=X-(0 if gable else Y*.95);r=max(r,.1);P=lambda x,y,h:[*(c+a*x+b*y),z+h];A,B,C_,D=P(-X,-Y,0),P(X,-Y,0),P(X,Y,0),P(-X,Y,0);E,F=P(-r,0,rise),P(r,0,rise);uv=[(0,0),(X/2,0),(X/2,np.hypot(Y,rise)/4),(0,np.hypot(Y,rise)/4)]
     M.quad([A,B,F,E],mat,uv);M.quad([C_,D,E,F],mat,uv)
     for q in([B,C_,F],[D,A,E]):
         v=np.array(q);n=np.cross(v[1]-v[0],v[2]-v[0]);n/=np.linalg.norm(n);M.add(np.c_[v,np.tile(n,(3,1)),np.zeros((3,2))],[[0,1,2]],'m1_w_cream' if gable else mat)
@@ -32,7 +32,7 @@ def shoelace(p):p=np.array(p);return abs(np.sum(p[:,0]*np.roll(p[:,1],-1)-np.rol
 def pick():                                # which outlines are built, with floor heights
     import terrain as TR
     raw=json.load(open(HERE+'/poi/buildings.json'));insite={i for s in areas.SITES for i in s['b']};RS=TR.road_samples(2.);K=cKDTree(RS[:,:2]);out=[]
-    c=np.array([np.mean(b['p'],0) for b in raw])-[CX,CY];d=TR.RT.query(c,distance_upper_bound=WIDE_)[0];idx=[i for i in np.where(np.isfinite(d))[0] if RID<13 or d[i]<230 or (i%3==0 or shoelace(raw[i]['p'])>260)]+[i for i in insite if not np.isfinite(d[i])]
+    c=np.array([np.mean(b['p'],0) for b in raw])-[CX,CY];d=TR.RT.query(c,distance_upper_bound=WIDE_)[0];idx=[i for i in np.where(np.isfinite(d))[0] ]+[i for i in insite if not np.isfinite(d[i])]
     import shapely
     for i in idx:
         p=ccw(np.array(raw[i]['p'])-[CX,CY]);g=shapely.Polygon(p)

@@ -7,7 +7,7 @@ import terrain as TR,sites as SITES
 import bores as BO
 ROOT,PART=sys.argv[1:3];BASE=f'{ROOT}/levels/{LV}';SH=f'{BASE}/art/shapes' if not UNB else f'{ROOT}/levels/m1_unbroken/art/shapes/r{RID}';os.makedirs(SH,exist_ok=True)
 import glob
-for f in glob.glob(f"{SH}/{dict(ground='ground_',road='road_',barrier='barrier_',sign='sign_',site='rest_',town='town_')[PART]}*.dae")+(glob.glob(f'{SH}/skyline_*.dae') if PART=='town' else [])+(glob.glob(f'{SH}/far_*.dae')+glob.glob(f'{SH}/water*.dae') if PART=='ground' else []):os.remove(f)
+for f in glob.glob(f"{SH}/{dict(ground='ground_',road='road_',barrier='barrier_',sign='sign_',site='rest_',town='town_')[PART]}*.dae")+(glob.glob(f'{SH}/skyline_*.dae')+glob.glob(f'{SH}/suburb_*.dae') if PART=='town' else [])+(glob.glob(f'{SH}/far_*.dae')+glob.glob(f'{SH}/water*.dae') if PART=='ground' else []):os.remove(f)
 CS=512.;cell=lambda x,y:(int(np.floor(x/CS)),int(np.floor(y/CS)));cen=lambda k:np.array([(k[0]+.5)*CS,(k[1]+.5)*CS,0.])
 NT,NP=6144.,64.;FT_=16384.                               # ground textures: size of a near one and its spare edge, size of a far one
 rnd=lambda r,d:max(3,int(r*900/d))                     # detail size in pixels for a switch at d metres
@@ -274,6 +274,11 @@ def barrier_part():
         A,B=(at(c,s,x) for x in(-float(lp(c,'L',s)+lp(c,'sl',s)),float(lp(c,'R',s)+lp(c,'sr',s))));m=(A+B)/2;u=(B-A)[:2]/np.hypot(*(B-A)[:2]);k=cell(*m[:2])
         if UNB and any(np.hypot(*(m[:2]-p_))<1500 for p_,_d,_s in seams()):again.add(k);continue   # the unbroken road goes on here: no wall, and only these pieces are written again
         for M in(HI[k],LO[k],COL[k]):box(M,m[0],m[1],m[2]-.5,m[2]+1.1,u[0],u[1],np.hypot(*(B-A)[:2])/2,.3,'m1_concrete')
+        if RID>1 and RID==len(REGIONS) and (s>S1-60 if c is chains[0] else c is chains[1] and s<60):   # red and white boards along the top at the northern end
+            w_=np.hypot(*(B-A)[:2]);n_=int(round(w_/1.2));v_=np.array([-u[1],u[0]])
+            for i in range(n_):
+                q=m[:2]+u*((i+.5)/n_-.5)*w_;zz=A[2]+(B[2]-A[2])*(i+.5)/n_
+                for M in(HI[k],LO[k]):box(M,q[0],q[1],zz+1.1,zz+1.75,u[0],u[1],w_/n_/2,.06,('m1_red','m1_post')[i%2]);box(M,q[0],q[1],zz+.35,zz+.9,u[0],u[1],w_/n_/2,.33,('m1_post','m1_red')[i%2])
     for ci,s0,s1,*tall in I['bridges']:
         if ci not in rng or s1<rng[ci][0] or s0>rng[ci][1]:continue
         c=chains[ci];gw=tall[0] if tall and isinstance(tall[0][0],(list,tuple)) else None;n=max(1,int(np.ceil((s1-s0)/(5 if gw else 8))));S=np.linspace(max(0,s0),min(s1,(c['n']-1)*c['st']),n+1);stats['bridge decks']+=1
@@ -496,6 +501,12 @@ def sign_part():
             V[key].add(np.c_[P,np.tile([d[0],d[1],0],(k,1)),uv],fan,f['mat']);B_=np.array([at3(u,v,-.012) for u,v in poly]);V[key].add(np.c_[B_,np.tile([-d[0],-d[1],0],(k,1)),0*uv],fan[:,::-1],'m1_sign_back')
         cc=c-d*.006;box(COL[key],*cc,bot,bot+h,R[0],R[1],w/2,.02,'m1_steel');stats['signs']+=1
         rep.append(dict(**({} if posts is None else dict(posts=posts)),k=s['k'],mat=f['mat'],c=[*map(float,c),bot+h/2],d=list(map(float,d)),w=w,h=h,s=s['s'],chain=s['c'],bot=float(bot-H)))
+    if RID>1 and RID==len(REGIONS):             # the big sign behind the wall at the northern end
+        c=chains[0];e=length(c);p=at(c,e-1,0.);t=p[:2]-at(c,e-11,0.)[:2];t/=np.hypot(*t);n=np.array([t[1],-t[0]]);q=p[:2]+t*3.2;z=p[2];key=cell(*q);face(key,'endmap',None,[*q,z+4.],-t)
+        box(V[key],*(q+t*.06),z+2.2,z+5.8,*n,4.5,.05,'m1_sign_back')
+        for o_ in(-3.2,0,3.2):
+            for M in(V[key],COL[key]):box(M,*(q+t*.2+n*o_),z-1.5,z+5.6,*n,.1,.1,'m1_steel')
+        box(COL[key],*(q+t*.06),z+2.2,z+5.8,*n,4.5,.05,'m1_steel');stats['signs']+=1
     json.dump(rep,open(W+'placed.json','w'))
     for k in list(V):v,cc=V[k].done(cen(k)),COL[k].done(cen(k));emit(nm('sign',*k),'M1_signs',k,[('sign_a3',v)]+([('Colmesh-1',cc)] if cc else []),'Collision Mesh' if cc else 'None')
 def site_part():
@@ -533,8 +544,12 @@ def town_part():
         c=[b for b in B if b['i'] in set(s['b']) and b['k']=='roof' and b['a']>90];pc_=np.array(max(s['bays'],key=lambda q:q.area).centroid.coords[0]) if s['bays'] else s['at']
         for b in B:
             if b['i'] in set(s['b']):b['face']=np.mean(c[0]['p'],0) if c else pc_
+    CITY=RID>=12
+    if CITY:import city as CY_;CY_.near_list(B)
     for b in B:
-        k=cell(*b['p'].mean(0));TW.one(HI[k],b);TW.one(LO[k],b,False);q=COL[k];c,a,n,X,Y=TW.rect(b['p'])
+        k=cell(*b['p'].mean(0));q=COL[k];c,a,n,X,Y=TW.rect(b['p'])
+        if CITY and not b['site'] and b['k'] not in('roof','carport','shelter'):CY_.body(HI[k],b,True);CY_.body(LO[k],b,False)
+        else:TW.one(HI[k],b);TW.one(LO[k],b,False)
         foot.append(np.array(shapely.Polygon(b['p']).exterior.segmentize(3.).coords));stats['buildings']+=1
         if b['k'] in('roof','carport','shelter'):
             if b['a']>90:
@@ -580,11 +595,41 @@ def town_part():
                 for M in(HI,LO):TW.block(M[k],q,a,np.array([-a[1],a[0]]),.08,.08,z-.5,z+8.5,'m1_steel')
                 TW.block(HI[k],q-a*1.1,a,np.array([-a[1],a[0]]),1.2,.12,z+8.4,z+8.52,'m1_steel');TW.block(COL[k],q,a,np.array([-a[1],a[0]]),.1,.1,z-.5,z+3,'m1_steel');stats['site lights']+=1
     np.save(W+'foot.npy',np.concatenate(foot) if foot else np.zeros((0,2)))
+    if CITY:city_part(HI,LO,B,AR,foot)
     for k in HI:
         h,l,cc=(M[k].done(cen(k)) if k in M else None for M in(HI,LO,COL))
         if h is None:continue
+        if max(len(h[0]),len(l[0]) if l else 0)>58000:   # a very full square: several shapes, each with a share of the triangles
+            def part(d,i,n):
+                t=np.array_split(np.arange(len(d[1])),n)[i];u,x=np.unique(d[1][t],return_inverse=True);return d[0][u],x.reshape(-1,3),d[2][t]
+            n_=int(max(len(h[0]),len(l[0]))//45000)+1
+            for i in range(n_):
+                a_,b_=part(h,i,n_),part(l,i,n_);emit(nm('town',*k)+'_'+'abcdefgh'[i],'M1_buildings',k,[(f'town_a{rnd(radius(h[0]),300+radius(h[0]))}',a_),('town_a2',b_)]+([('Colmesh-1',cc)] if cc and i==0 else []),'Collision Mesh' if cc and i==0 else 'None')
+            continue
         ms=[(f'town_a{rnd(radius(h[0]),300+radius(h[0]))}',h),('town_a2',l or h)]+([('Colmesh-1',cc)] if cc else []);emit(nm('town',*k),'M1_buildings',k,ms,'Collision Mesh' if cc else 'None')
-    skyline()
+    if not CITY:skyline()
+def city_part(HI,LO,B,AR,foot):
+    # ---------------------------------------------------------------- side streets, car parks, cars, and the city further out
+    import city as Q
+    PR=defaultdict(Mesh);ln=Q.street_lines(430.);stats['side streets km']=round(Q.ribbons(HI,LO,cell,ln));cars,stats['car parks']=Q.paved(HI,LO,cell,B,[s['poly'] for s in AR.SITES]);stats['parked cars'],stats['street lamps']=Q.cars_and_poles(PR,cell,ln,cars)
+    stats['fences m']=Q.fences(PR,cell,B,ln,[s['poly'] for s in AR.SITES])
+    for k in PR:h=PR[k].done(cen(k));emit(nm('town_cars',*k),'M1_buildings',k,[(f'car_a{rnd(radius(h[0]),330+radius(h[0]))}',h)],'None')
+    for p,w,o in ln:foot.append(np.concatenate([p+(np.roll(p,-1,0)-p)*t for t in(0,.5)])[:-1])
+    O,F=Q.outer(np.array([b['p'].mean(0) for b in B]));G=defaultdict(Mesh)
+    for q in O:
+        k=tuple(np.floor(q['p'].mean(0)/1024).astype(int).tolist());t=0
+        while G[(*k,t)].n>50000:t+=1
+        Q.body(G[(*k,t)],q,False)
+    for k,M in sorted(G.items()):
+        o=np.array([(k[0]+.5)*1024,(k[1]+.5)*1024,0.]);emit(nm('suburb',*k),'M1_buildings',o,[('sub_a3',M.done(o))],'None',True,True)
+    stats['suburb buildings']=len(O);G=defaultdict(Mesh)
+    for q in F:
+        k=tuple(np.floor(q['p'].mean(0)/4096).astype(int).tolist());t=0
+        while G[(*k,t)].n>50000:t+=1
+        Q.body(G[(*k,t)],q,False)
+    for k,M in sorted(G.items()):
+        o=np.array([(k[0]+.5)*4096,(k[1]+.5)*4096,0.]);emit(nm('skyline',*k),'M1_far',o,[('sky_a2',M.done(o))],'None',False,True)
+    stats['towers']=len(F)
 def skyline():
     # ---------------------------------------------------------------- towers of Brisbane and the Gold Coast, seen from the motorway: plain blocks with rows of windows
     import town as TW,shapely

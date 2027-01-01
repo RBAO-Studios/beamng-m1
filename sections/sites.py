@@ -1,7 +1,7 @@
 """Rest areas: extra paving beside the ramps, footpaths, toilet blocks, shelters and tables, and their road signs.
 Outlines measured from OpenStreetMap parking and building outlines (through Overture Maps); heights and looks of the buildings are made up."""
 import numpy as np
-from common import chains,at,lp,ground0,CX,CY,RID,I as C_I,S0,SB0
+from common import length,REGIONS,chains,at,lp,ground0,CX,CY,RID,I as C_I,S0,SB0
 DX,DY=2900.-CX,7100.-CY              # these positions were first measured in the frame of the 10 km test level
 # chain, side (-1 left, 1 right), from, to, outer edge from the centre line, gap between the bay lines, what
 BAYS=[(3972,-1,84.,192.,6.1,6.5,'cars'),(3973,-1,44.,186.,7.2,22.,'trucks'),(3973,1,78.,168.,6.4,22.,'trucks'),(20,-1,424.,580.,8.4,2.6,'cars')]
@@ -162,7 +162,7 @@ def ahead():                       # signs before the rest areas and service cen
     return out
 def sign_list():
     out=[]
-    for k,ci,s_,sd in SIGNS+ahead():
+    for k,ci,s_,sd in SIGNS+ahead()+([('endsoon',0,length(chains[0])-500,-1)] if RID>1 and RID==len(REGIONS) else []):
         c=chains[ci];p=at(c,s_,sd*edge0(c,sd,s_));n=np.array([lp(c,'nx',s_),lp(c,'ny',s_)]);n=n/np.hypot(*n);t_=np.array([-n[1],n[0]]);n=n*sd
         out.append(dict(k=k,m='post',x=float(p[0]+CX),y=float(p[1]+CY),h=float(p[2]),nx=float(n[0]),ny=float(n[1]),tx=float(t_[0]),ty=float(t_[1]),r=0,w=3,c=ci,s=s_))
     return out

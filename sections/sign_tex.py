@@ -43,8 +43,8 @@ for i,f in enumerate(json.load(open('signs/faces.json'))):
 # rest area signs, drawn here because the model has none: white on blue
 from PIL import ImageDraw,ImageFont
 FT=lambda s:ImageFont.truetype('/usr/share/fonts/truetype/freefont/FreeSansBold.ttf',s)
-def rest(k,w,h,lines,arrow=None):
-    im=Image.new('RGB',(1024,int(1024*h/w)),(255,255,255));d=ImageDraw.Draw(im);W,H=im.size;d.rounded_rectangle((12,12,W-13,H-13),30,fill=(0,72,152))
+def rest(k,w,h,lines,arrow=None,col=(0,72,152)):
+    im=Image.new('RGB',(1024,int(1024*h/w)),(255,255,255));d=ImageDraw.Draw(im);W,H=im.size;d.rounded_rectangle((12,12,W-13,H-13),30,fill=col)
     for txt,x,y,s in lines:
         if txt in('P','T'):                      # parking and toilets
             d.rounded_rectangle((x*W-s*.6,y*H-s*.6,x*W+s*.6,y*H+s*.6),14,fill=(255,255,255))
@@ -63,4 +63,6 @@ rest('svcahead',3.6,2.6,[('SERVICE CENTRE',.5,.2,112),('FUEL  FOOD',.5,.42,104),
 rest('restturn',2.4,1.5,[('REST AREA',.5,.27,160),('P',.2,.68,170),('T',.45,.68,170)],(.77,.68,260,-np.pi/4))
 rest('restturnL',2.4,1.5,[('REST AREA',.5,.27,160),('P',.55,.68,170),('T',.8,.68,170)],(.23,.68,260,-3*np.pi/4))
 rest('restp',.9,1.1,[('P',.5,.36,420),('2 km/h' if 0 else 'TOILETS',.5,.83,170)])
+rest('endmap',9.,3.6,[('END OF THE MAP',.5,.24,98),('Bald Hills, Brisbane',.5,.53,76),('Wahroonga, Sydney  908 km',.5,.79,62)],col=(0,105,62))   # the northern end
+rest('endsoon',4.2,2.,[('MAP ENDS',.5,.32,160),('500 m',.5,.70,160)],col=(0,105,62))
 assert len({o['mat'] for o in out})==len(out);json.dump(out,open('signs/shapes.json','w'));print(len(out),'faces',sum(len(o['polys']) for o in out),'plates')
