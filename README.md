@@ -1,8 +1,89 @@
 # M1 Sydney to Brisbane for BeamNG.drive
 
-A 1:1 recreation of the M1 as a BeamNG.drive map. This is the first test level: about 10 km from Cowan over the Hawkesbury River bridge towards Mount White, both carriageways. The current version on this branch is v9, which adds parking, toilet blocks, tables and signs at both Hawkesbury rest areas. It has real forest areas and signs, on the road from the three.js model published 2026-12-31 (artifact version 1798721409-2b9d), with its longer merging lanes at Mooney Mooney and the roads through both Hawkesbury rest areas.
+Drive the M1 and Pacific Highway from Wahroonga in Sydney to Bald Hills in Brisbane, at true 1:1 scale, in one unbroken drive. The route is 908 km in each direction, and no loading screens interrupt it.
 
-- `mod/` is the mod itself, unpacked. Its contents go in `mods/unpacked/m1_hawkesbury_test/` in the BeamNG user folder, so the level ends up at `mods/unpacked/m1_hawkesbury_test/levels/m1_hawkesbury_test/`.
-- `converter/` holds the scripts that build the level from the three.js model. `HOWTO.txt` has the steps.
+This is an early playtest, made by **RBAO Studio Development** and **Claude** (Anthropic's AI).
 
-Only one copy of the mod should be in the mods folder: remove the older zip before using the unpacked one.
+![Four views of the Queensland end: a motorway, side streets, a car park and the end of the map](docs/brisbane-preview.jpg)
+
+*Quick preview pictures from our own tools, not screenshots. The game looks better.*
+
+## Download and play
+
+1. Download `m1_unbroken_playtest.zip` (2.07 GB) from the [Releases page](https://github.com/RBAO-Studios/beamng-m1/releases).
+2. Close BeamNG.drive.
+3. Put the zip in your BeamNG `mods` folder. **Do not unpack it.** To find the folder, open the BeamNG launcher, choose **Manage User Folder**, open the folder, then `mods`.
+4. Keep at least 6 GB free on that drive, because the game stores its own copy of the roads as you drive.
+5. Start the game, choose **Freeroam**, then **M1 unbroken: Wahroonga to Brisbane**.
+
+Remove any older M1 files from your `mods` folder first. To uninstall, delete the zip.
+
+The green **Code** button downloads the build scripts and an early test level, not the full map.
+
+### What to expect
+
+- It was built for BeamNG.drive 0.41.
+- Our test PC (GTX 1060 6 GB, Ryzen 5 1600X, 16 GB of memory) runs it at about 30 to 45 fps.
+- The first drive through each area stutters, with pauses of up to half a second, while the game converts the road. The second time is much smoother.
+- This version has no AI traffic. Parked cars are only scenery.
+- Nobody has yet tested this exact download on its own, or on another PC. If it does not load, please tell us.
+
+## What is in the map
+
+- Both carriageways, with ramps, bridges, tunnels, barriers and lane markings
+- Road signs along the route
+- Rest areas and service centres
+- Bushland, sugar cane, bananas and blueberries where they grow
+- Buildings and streets beside the motorway around Tweed Heads, the Gold Coast and Brisbane
+- A route map window, and many places to start from
+
+## How it works
+
+BeamNG normally loads a whole map at once, and positions lose precision far from its centre. That does not work for 908 km, so this mod does three things:
+
+1. **It loads only what is near you.** The route is cut into thousands of small pieces. A script adds pieces ahead of the car and removes those behind it. Only the road and ground close to the car are solid, which keeps pauses short.
+2. **It moves the map under you.** The route is made of 14 sections, each with its own map centre. About every 65 km, the car is moved to the next centre. The same scenery exists on both sides of the join, so the change should be hard to notice.
+3. **It uses cheaper scenery far away.** Real 3D trees stand near the road and the car. Further out they are replaced by flat pictures.
+
+The map is made by scripts, not by hand:
+
+1. Roads, signs and heights come from our own 1:1 browser model of the M1, which is based on open map and survey data.
+2. Python scripts turn that into BeamNG road, ground, barrier, sign and building shapes.
+3. Canopy height data decides where trees stand, and open building outlines decide where buildings stand.
+4. Checking scripts look for holes, blocked signs and missing files before anything goes into the game.
+
+Some things are estimates. Some of the height surveys are older than the motorway, so levels on the newer parts may be wrong. Some signs and buildings are our best guess.
+
+## What is in this repository
+
+| Place | What it holds |
+| --- | --- |
+| [Releases](https://github.com/RBAO-Studios/beamng-m1/releases) | The playable map |
+| [`sections` branch](https://github.com/RBAO-Studios/beamng-m1/tree/sections/sections) | Scripts for the full route. Start with `HOWTO.txt` |
+| `build-…` branches | Built parts of the map, used to put it together |
+| `mod/` and `converter/` on this branch | The first 10 km test level (Cowan to Mount White) and its scripts |
+
+The scripts also need the data files of our browser model, which are not in this repository.
+
+## Report a problem
+
+Open an [issue](https://github.com/RBAO-Studios/beamng-m1/issues) with the nearest town or exit, your direction, your car, your graphics card and a screenshot.
+
+## Using this project
+
+The full terms are in [LICENSE.md](LICENSE.md). In short:
+
+| You may | You may not |
+| --- | --- |
+| Play it for free | Re-upload or share copies of the mod without permission from RBAO Studio Development |
+| Edit it for yourself | Sell the mod, or a lightly changed copy of it |
+| Use parts of it in your own projects, with credit | Put the download behind a paywall |
+| Use it commercially with credit, such as in monetised videos or as parts of a larger project | Remove the credits |
+
+**Credit line:** `M1 Sydney to Brisbane by RBAO Studio Development and Claude (Anthropic)`, with a link to this page.
+
+To share the map, link to this page instead of uploading a copy.
+
+The open map data inside the project keeps its own licences, which our terms do not change. See [CREDITS.md](CREDITS.md).
+
+This is an unofficial fan project. It is not made or endorsed by BeamNG GmbH, Transport for NSW, the Queensland Government or Anthropic. BeamNG.drive is a trademark of BeamNG GmbH.
