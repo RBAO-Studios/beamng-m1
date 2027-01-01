@@ -16,7 +16,7 @@ H0=dict(tall=22.5,double=14.7,group=20.3,bangalow=17.4,bangalow_yg=8.3,cabbage=1
 for f in glob.glob(SH+'/far*trees_*.dae')+glob.glob(SH+'/strip_*.dae'):os.remove(f)
 np.save(f'{H}/work/r{j}/dm.npy',dm)
 rows=[];quads=0;LU=None
-if j==8:from lush import lush;LU=lush(P[:,1]+c[1]);from lush import surface;SF=surface()   # greener towards Coffs Harbour
+if j>=8:from lush import lush;LU=lush(P[:,1]+c[1]);from lush import surface;SF=surface()   # greener towards Coffs Harbour
 wet=np.isin(z['n'],['rain_a','rain_b','bangalow','bangalow_yg'])
 def build(sel,step,size,pre,wide):
     """one clump for every step x step metres that has trees in it"""

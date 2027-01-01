@@ -22,6 +22,8 @@ def save(n,a):Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)).save(f'{
 def nrm(h,k):                            # OpenGL normal map from a tiling height field
     dx=(np.roll(h,-1,1)-np.roll(h,1,1))*k;dy=(np.roll(h,-1,0)-np.roll(h,1,0))*k;n=np.stack([-dx,dy,np.ones_like(h)],-1);return n/np.linalg.norm(n,axis=-1)[...,None]*.5+.5
 c3=lambda *a:np.array(a)
+from rasterio.features import rasterize;from affine import Affine;import shapely
+CANE=[(shapely.Polygon(o['p'][0]),dict(tall=1,short=2).get(o['state'],3 if o['col'][0]>.33 else 4)) for o in (json.load(open(W+'plots.json')) if RID>8 and os.path.exists(W+'plots.json') else [])]   # the cane fields
 G=json.load(open(W+'ground_tex.json'));RT=TR.RT
 _b=RT.data.min(0)-26000+[CX,CY],RT.data.max(0)+26000+[CX,CY];src=[]
 for i,r in enumerate(INFO['bands']):
@@ -43,10 +45,14 @@ def ground_tex(name,x0,y0,size,px):      # image row 0 = north
     t=((1-forest)*.38*ss(-.1,.3,1-sa))[...,None];col=gk*1.75*(1-t)+c3(.115,.115,.06)*(.7+.6*a2)[...,None]*t+forest[...,None]*c3(.010,.014,.004)
     q=ss(.35,.7,a2)[...,None];scrub=c3(.085,.11,.04)*(1-q)+c3(.205,.175,.095)*q;near=1-ss(40,260,d);t=(grey*.6*near)[...,None];col=col*(1-t)+scrub*t
     t=(.5*near)[...,None];col=col*(1-t)+scrub*(.75+.4*(1-forest))[...,None]*t
-    if RID==8:                           # the green coast around Coffs Harbour
+    if RID>=8:                           # the green coast around Coffs Harbour, and the cane country
         from lush import lush
         l=lush(N+CY);y=col.mean(-1);green=y[...,None]*(c3(.80,1.48,.44)*(1-q)+c3(1.03,1.42,.48)*q);t=(l*.68)[...,None];col=col*(1-t)+green*t
         t=(l*.62*near*(1-forest*.6))[...,None];col=col*(1-t)+(c3(.062,.128,.026)*(1-q)+c3(.115,.165,.044)*q)*t
+    if CANE:
+        ra=rasterize([(g_,v_) for g_,v_ in CANE],(px,px),transform=Affine(size/px,0,x0,0,-size/px,y0+size),dtype='int32')if CANE else None
+        for v_,c_ in((1,c3(.070,.110,.028)),(2,c3(.085,.125,.038)),(3,c3(.190,.140,.085)),(4,c3(.120,.085,.055))):
+            t=((ra==v_)*(.72 if v_<3 else .6))[...,None];col=col*(1-t)+c_*(.8+.4*a2)[...,None]*t
     col*=(.62+.76*(.5*a2+.5*rng.random((px,px))))[...,None]*(.86+.28*a1)[...,None];dds(f'{OUT}/{name}_b.color.dds',Image.fromarray((np.clip(srgb(col),0,1)*255+.5).astype(np.uint8)))
 def one(a):
     global rng

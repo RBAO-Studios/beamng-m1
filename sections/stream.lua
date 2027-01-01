@@ -23,7 +23,7 @@ local function stat(name, v) local s = M.stats[name] or { n = 0, sum = 0, max = 
 -- The picture trees shine a little, which fills the hard shadows they throw on each other. It has to follow the sun:
 -- height of the sun in degrees and brightness, as matched by eye in the game. Each change costs one frame of 0.16 s, so in big steps only.
 local GLOW = { { -12, 1 }, { -7.7, 10 }, { -3.5, 30 }, { 1, 800 }, { 3, 6000 }, { 6, 20000 } }
-local glow = { m1_treecards = 20000, m1_treecards_g = 20000 }
+local glow = { m1_treecards = 20000, m1_treecards_g = 20000, m1_cane = 20000, m1_canetop = 20000 }
 local function daylight()
   local sky = scenetree.findObject('sunsky')
   local e = sky and tonumber(sky:getField('elevation', 0))
@@ -236,7 +236,7 @@ end
 function M.start(i)
   index = i
   sets, frame, clock, timer, M.stats, M.shifts, M.last, M.hold, M.quiet = {}, nil, 0, nil, {}, 0, nil, nil, nil
-  glow = { m1_treecards = 20000, m1_treecards_g = 20000 }
+  glow = { m1_treecards = 20000, m1_treecards_g = 20000, m1_cane = 20000, m1_canetop = 20000 }
   homes = {}
 end
 

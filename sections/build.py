@@ -183,7 +183,9 @@ def road_part():
         if ci not in near_ids or oi not in near_ids:continue
         c,o=chains[ci],chains[oi]
         ram=lambda ds,k:at(c,max(0,s+ds),lp(c,'R',max(0,s+ds))+k if sd>0 else -lp(c,'L',max(0,s+ds))-k,-.022);mn=lambda ds,k:at(o,so+ds,-lp(o,'L',so+ds)-k if sd>0 else lp(o,'R',so+ds)+k,-.022)
-        q=[ram(-.2,-.3),ram(6.3,-.3),mn(6.3,-.3),mn(-.2,-.3)];n=np.cross(q[2]-q[0],q[3]-q[1])[2];q=q if n>0 else q[::-1];key=cell(*q[0][:2])
+        q=[ram(-.2,-.3),ram(6.3,-.3),mn(6.3,-.3),mn(-.2,-.3)];
+        if max(abs(q[0][2]-q[3][2]),abs(q[1][2]-q[2][2]))>.6:continue      # one road passes over the other here
+        n=np.cross(q[2]-q[0],q[3]-q[1])[2];q=q if n>0 else q[::-1];key=cell(*q[0][:2])
         if key in HI:
             for M in(HI[key],LO[key],COL[key]):M.quad(q,'m1_asphalt',[(p[0]%7/7,p[1]%14/14) for p in q])
     def paint(c,s,poly):                    # arrows and stop lines lie just above the road, close up only
@@ -346,13 +348,17 @@ def sign_part():
         elif s['m']=='tins':
             if T.get('msg'):crate(0,.14,6.1,6.74,1.75,.1);face(key,'leds',T['msg'],A(0,0,6.42),-t)
             else:
-                for l in(-1.75,1.75):limit(l,0,6.12);crate(l,.1,7.,7.52,.26,.08);face(key,'larr',0,A(l,0,7.26),-t)
+                z_=5.38 if T.get('flat') else 7.26
+                for l in(-1.75,1.75):
+                    if not T.get('flat'):limit(l,0,6.12)
+                    crate(l,.1,z_-.26,z_+.26,.26,.08);face(key,'larr',0,A(l,0,z_),-t)
+        elif s['m']=='portb':crate(0,-4.9,6.35,8.,3.2,.16);face(key,'ledm',T['msg'],A(0,-5.08,7.2),-t)
         elif s['m']=='crown':face(key,'crownp',0,A((qR+qL)/2,-5.17,8.72),-t)
         stats['overhead units']+=1
     for s in S:
         if (s['x'],s['y'],s['m'],s.get('up'))in seen:print('two signs in one place, kept the first',s['k'],s['s']);continue
         seen.add((s['x'],s['y'],s['m'],s.get('up')))
-        if s['m'] in('tgan','vgan','tsig','tins','crown'):kit(s);continue
+        if s['m'] in('tgan','vgan','tsig','tins','crown','portb'):kit(s);continue
         f=F[(s['k'],json.dumps(s.get('t')))];w,h=f['fw'],f['fh'];x,y=s['x']-CX,s['y']-CY;n=np.array([s['nx'],s['ny']]);t=np.array([s['tx'],s['ty']]);H=s['h'];p=np.array([x,y]);key=cell(x,y)
         if s['m']=='plate':c=p;bot=H-.75;d=n
         elif s['m'] in('cant','gantry'):

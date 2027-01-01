@@ -33,8 +33,8 @@ for n,j in enumerate(SEC,1):
     if os.path.exists(f'{B}/crops_{j}.json'):
         for o in json.load(open(f'{B}/crops_{j}.json')):idx['pieces'].append(dict(f=f"/levels/m1_unbroken/art/shapes/r{j}/{o['name']}.dae",k=o['kind'],s=n,x=o['pos'][0],y=o['pos'][1],r=o['r']))   # farms, see crops.py
     M.update(json.load(open(src+'/art/m1.materials.json')));plants.update(json.load(open(src+'/art/plants.materials.json')))
-    if j==8:                               # plants of the green coast, see lush.py
-        plants.update(json.load(open('lush.materials.json')));base=json.load(open(src+'/art/forest/managedItemData.json'))
+    if j>=8:                               # plants of the green coast, see lush.py
+        plants.update(json.load(open('lush.materials.json')));base=json.load(open(f'{H}/out/levels/{lv(8)}/art/forest/managedItemData.json'))
         for k,f_ in json.load(open(W+'lush_shapes.json')).items():
             for q in('','_solid') if k[:4]=='rain' else ('',):
                 it=dict(base['m1_'+('bangalow' if k[:4]=='rain' else 'shrub')+q]);it.update(name=f'm1_{k}{q}',internalName=f'm1_{k}{q}',persistentId=str(uuid.uuid5(uuid.UUID('6f1d7d1e-3b0c-4c53-9a77-0d1a5c0b7e10'),'lush'+k+q)),shapeFile=f_);items[f'm1_{k}{q}']=it
@@ -60,6 +60,9 @@ idx['paths']={k:sum(v if k=='nb' else v[::-1],[]) for k,v in paths.items()}
 from pool import need;idx['pool']=need(B,idx);print('plants kept ready',sum(idx['pool']))
 json.dump(idx,open(B+'/index.json','w'),separators=(',',':'));M['m1_treecards']={'name':'m1_treecards','mapTo':'m1_treecards','class':'Material','version':1.5,'persistentId':str(uuid.uuid5(uuid.UUID('6f1d7d1e-3b0c-4c53-9a77-0d1a5c0b7e10'),'treecards')),'Stages':[dict(baseColorMap='/levels/m1_unbroken/art/textures/m1_treecards_b.color.png',baseColorFactor=[.75,.75,.75,1],emissive=True,emissiveFactor=[.35,.35,.35],emissiveMap='/levels/m1_unbroken/art/textures/m1_treecards_b.color.png',emissiveIntensityNits=20000,opacityMap='/levels/m1_unbroken/art/textures/m1_treecards_o.data.png',metallicFactor=0,roughnessFactor=1),{},{},{}],'alphaTest':True,'alphaRef':115,'castShadows':False,'materialTag0':'m1'}
 g_=json.loads(json.dumps(M['m1_treecards']).replace('m1_treecards','m1_treecards_g'));g_['persistentId']=str(uuid.uuid5(uuid.UUID('6f1d7d1e-3b0c-4c53-9a77-0d1a5c0b7e10'),'treecards_g'));M['m1_treecards_g']=g_
+for q,o_ in(('m1_cane',''),('m1_canetop','')):               # sugar cane, see canetex.py
+    v=json.loads(json.dumps(M['m1_treecards']).replace('m1_treecards',q));v['persistentId']=str(uuid.uuid5(uuid.UUID('6f1d7d1e-3b0c-4c53-9a77-0d1a5c0b7e10'),q));M[q]=v
+M['m1_canetop'].update(alphaTest=False);M['m1_canetop']['Stages'][0].pop('opacityMap')
 for q,f_ in(('g',[.74,.97,.50,1]),('m',[.86,.97,.74,1])):
     v=json.loads(json.dumps(M['m1_verge']).replace('m1_verge"','m1_verge_'+q+'"'));v['Stages'][0]['baseColorFactor']=f_;v['persistentId']=str(uuid.uuid5(uuid.UUID('6f1d7d1e-3b0c-4c53-9a77-0d1a5c0b7e10'),'verge'+q));M['m1_verge_'+q]=v
 json.dump(M,open(B+'/art/m1.materials.json','w'),separators=(',',':'));json.dump(plants,open(B+'/art/plants.materials.json','w'))
