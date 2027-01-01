@@ -33,3 +33,4 @@ Rest areas and buildings: Overture Maps Foundation, overturemaps.org
 Elevation: Geoscience Australia and NSW Spatial Services (CC BY 4.0)
 Tree positions: canopy height map by Meta and World Resources Institute (CC BY 4.0), source imagery (c) 2016 Vantor
 Ground colour and farm fields: contains modified Copernicus Sentinel data 2026
+Sign lettering: Roadgeek 2014 fonts (MIT licence)
