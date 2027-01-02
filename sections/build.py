@@ -495,7 +495,7 @@ def sign_part():
             d=t if s['r'] else -t;m=1 if w<1.3 else 2 if w<3.6 else 3;r=.085 if big else .035
             for i in range(m):
                 q=c+n*(0 if m==1 else (i/(m-1)-.5)*w*.66)-d*(.02+r);z0=H-.75 if deep else min(g1(*q),H)-.6
-                for M in(V[key],COL[key]):box(M,*q,z0,bot+h*.92,1,0,r,r,'m1_post' if not big else 'm1_steel')
+                for M in(V[key],COL[key]):box(M,*q,z0,bot+h*.92,*(np.array([-d[1],d[0]])/np.hypot(*d)),r,r,'m1_post' if not big else 'm1_steel')
         d=d/np.hypot(*d);R=np.array([-d[1],d[0]]);at3=lambda u,v,o:[*(c+R*(u-.5)*w+d*o),bot+(1-v)*h]     # u,v: picture position from the top left
         for poly in f['polys']:
             k=len(poly);P=np.array([at3(u,v,0) for u,v in poly]);uv=np.array(poly);uv[:,1]=1-uv[:,1];fan=np.array([[0,i,i+1] for i in range(1,k-1)])

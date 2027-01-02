@@ -12,6 +12,7 @@ def seam(j):                               # line between section j and j+1, in 
     s=R[j-1]['nb'][1];d=C.at(nb,s+30,0.)[:2]-C.at(nb,s-30,0.)[:2];d/=np.hypot(*d);return C.at(nb,s,0.)[:2],d
 HOW=os.environ.get('SOLID','joined')
 DROP={(3,'town_48_29'),(11,'town_m26_m55')}  # single houses just past a section's end, on the lanes of the next section (town.py now avoids them)
+NOTREE={12:[(-45.72,24996.52),(-40.55,24976.23)]}   # trees in front of a sign that the rule in trees.py does not catch (Brisbane, Tugun, Tweed Heads, km 781.7)
 LIFT=20.                                 # metres the whole map stands higher: BeamNG keeps a solid floor at height 0 in levels without terrain (Tugun tunnel: -5.8 m)
 idx=dict(lift=LIFT,sections=[],pieces=[],seams=[],spawns=[],cells=[],plants=[]);M={};plants={};items={};paths=dict(nb=[],sb=[])
 KIND=dict(ground='ground',road='road',barrier='barrier',sign='sign',site='site',town='town')
@@ -55,6 +56,7 @@ for n,j in enumerate(SEC,1):
     z=dict(np.load(W+'trees.npz'));P=z['P'];keep=np.load(W+'dm.npy')<130.   # real plants only beside the road, pictures stand further out
     for jj,sd in((j,-1),(j-1,1)):
         if jj in SEC and jj+1 in SEC:p,d=seam(jj);keep&=((P[:,:2]+c-p)@d)*sd>0
+    for q in NOTREE.get(j,[]):k_=np.hypot(*(P[:,:2]-q).T)<.5;assert k_.sum()==1,(j,q,'tree not found');keep&=~k_
     from_=len(idx['cells'])+1;key=np.char.add(np.char.add('m1_',z['n']),np.where((z['d']<15)&(z['bush']==0),'_solid',''))[keep]
     for k in np.unique(key):
         if k not in idx['plants']:idx['plants'].append(str(k))
@@ -70,6 +72,8 @@ for j in SEC:                                          # roadfix.py: road shapes
     f=f'{OUT}/roadfix_{j}.json';fx.update(json.load(open(f)) if os.path.exists(f) else {})
 for j in SEC:                                          # pierfix.py: bridge piers as solid as they look
     f=f'{OUT}/pierfix_{j}.json';fx.update(json.load(open(f)) if os.path.exists(f) else {})
+for j in SEC:                                          # signfix.py: sign posts turned square to their sign
+    f=f'{OUT}/signfix_{j}.json';fx.update(json.load(open(f)) if os.path.exists(f) else {})
 for p in idx['pieces']:p['f']=fx.get(p['f'],p['f'])
 print('road shapes replaced',len(fx));json.dump(idx,open(B+'/index.json','w'),separators=(',',':'));M['m1_treecards']={'name':'m1_treecards','mapTo':'m1_treecards','class':'Material','version':1.5,'persistentId':str(uuid.uuid5(uuid.UUID('6f1d7d1e-3b0c-4c53-9a77-0d1a5c0b7e10'),'treecards')),'Stages':[dict(baseColorMap='/levels/m1_unbroken/art/textures/m1_treecards_b.color.png',baseColorFactor=[.75,.75,.75,1],emissive=True,emissiveFactor=[.35,.35,.35],emissiveMap='/levels/m1_unbroken/art/textures/m1_treecards_b.color.png',emissiveIntensityNits=20000,opacityMap='/levels/m1_unbroken/art/textures/m1_treecards_o.data.png',metallicFactor=0,roughnessFactor=1),{},{},{}],'alphaTest':True,'alphaRef':115,'castShadows':False,'materialTag0':'m1'}
 g_=json.loads(json.dumps(M['m1_treecards']).replace('m1_treecards','m1_treecards_g'));g_['persistentId']=str(uuid.uuid5(uuid.UUID('6f1d7d1e-3b0c-4c53-9a77-0d1a5c0b7e10'),'treecards_g'));M['m1_treecards_g']=g_

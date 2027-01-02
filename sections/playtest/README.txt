@@ -1,4 +1,4 @@
-M1 UNBROKEN: WAHROONGA TO BRISBANE (playtest version, 1 January 2027)
+M1 UNBROKEN: WAHROONGA TO BRISBANE (playtest version, 2 January 2027)
 A BeamNG.drive map by RBAO Studio Development and Claude (Anthropic)
 908 km each way at true 1:1 scale, without loading screens on the way.
 Made and tested with BeamNG.drive 0.41.
@@ -9,7 +9,14 @@ INSTALL
    To find the folder: open the BeamNG launcher, choose Manage User Folder, open the folder, then mods.
 3. Keep at least 6 GB free on that drive. The game stores its own copy of the roads as you drive.
 4. Start the game, choose Freeroam, then "M1 unbroken: Wahroonga to Brisbane".
+If you have an older version, replace it: keep only one m1_unbroken_playtest.zip in the mods folder.
 To remove it, delete the zip from the mods folder.
+
+NEW IN THIS VERSION
+- Bridge columns are now only as solid as they look. Before, cars could hit an invisible block at 37 places.
+- Two houses that stood on the lanes, about 193 km and 650 km north of Wahroonga, are gone.
+- Sign posts no longer show through the front of the signs (about 2,400 posts). Two trees in front of a sign are gone.
+- Loading another map after this one no longer causes an error.
 
 GOOD TO KNOW
 - Choose a start point on the level screen. There are many along the route.

@@ -7,7 +7,7 @@ if w:
     if R:pack(f'm1_unbroken_{int(w[0]):02d}_road',[(f,os.path.relpath(f,root)) for f in R])
 elif 0:pass
 else:
-    pack('m1_unbroken_signs',[(f,os.path.relpath(f,root)) for f in glob.glob(f'{root}/levels/m1_unbroken/art/shapes/r*/sign_*.dae')])   # signs moved off the ramps
+    import json;US={p['f'] for p in json.load(open(f'{root}/levels/m1_unbroken/index.json'))['pieces']};pack('m1_unbroken_signs',[(f,os.path.relpath(f,root)) for f in sorted(glob.glob(f'{root}/levels/m1_unbroken/art/shapes/r*/sign_*.dae')) if f[len(root):] in US])   # signs moved off the ramps, and with their posts turned (signfix.py)
     for a,b in((1,2),(3,4),(5,6),(7,8),(9,10),(11,12),(13,13),(14,14)):pack(f'm1_unbroken_roads_{a:02d}',[(f,os.path.relpath(f,root)) for r in range(a,b+1) for f in glob.glob(f'{root}/levels/m1_unbroken/art/shapes/r{r}/fix_*.dae')])   # roadfix.py; GitHub takes files up to 100 MB
     pack('m1_unbroken_piers',[(f,os.path.relpath(f,root)) for f in glob.glob(f'{root}/levels/m1_unbroken/art/shapes/r*/pier_*.dae')])   # pierfix.py
     import filecmp
