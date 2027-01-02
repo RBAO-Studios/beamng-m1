@@ -6,9 +6,9 @@ This is an early playtest, made by **RBAO Studio Development** and **Claude** (A
 
 ![A yellow car on the Hawkesbury River bridge at sunset, with the title M1 Sydney to Brisbane](docs/title.jpg)
 
-**[Watch the video on YouTube](https://youtu.be/tKfEvPc0Rqo)**
+**[Watch the video on YouTube](https://www.youtube.com/watch?v=6I5A8Q2oY68)**
 
-[![Watch the video: a truck on the M1 with the title 1:1 scale, Sydney to Brisbane, 908 km](docs/video-thumbnail.jpg)](https://youtu.be/tKfEvPc0Rqo)
+[![Watch the video: a truck on the M1 with the title 1:1 scale, Sydney to Brisbane, 908 km](docs/video-thumbnail.jpg)](https://www.youtube.com/watch?v=6I5A8Q2oY68)
 
 | | |
 | --- | --- |
