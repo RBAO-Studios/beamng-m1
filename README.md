@@ -22,6 +22,8 @@ This is an early playtest, made by **RBAO Studio Development** and **Claude** (A
 
 **[Download the map from Google Drive](https://drive.google.com/drive/folders/1z8BE8YQr2u4I7v_GPNUem9aZ2wutlQTB?usp=sharing)**
 
+> The 2 January 2027 version is being uploaded right now. If the file is missing, please come back a little later.
+
 1. Open the Google Drive folder above and download `m1_unbroken_playtest.zip` (2.08 GB). Google may say that the file is too large to scan for viruses. That is normal for a file this size.
 2. Close BeamNG.drive.
 3. Put the zip in your BeamNG `mods` folder. **Do not unpack it.** To find the folder, open the BeamNG launcher, choose **Manage User Folder**, open the folder, then `mods`.
