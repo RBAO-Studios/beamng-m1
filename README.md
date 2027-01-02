@@ -11,6 +11,7 @@ This is an early playtest, made by **RBAO Studio Development** and **Claude** (A
 | ![Hawkesbury River bridge from the air](docs/hawkesbury-river-bridge-aerial.jpg) Hawkesbury River bridge | ![Mooney Mooney Creek bridge](docs/mooney-mooney-creek-bridge.jpg) Mooney Mooney Creek bridge |
 | ![A truck on the motorway near Mount White](docs/truck-traffic-mount-white.jpg) Truck traffic near Mount White | ![Green hills beside the Coffs Harbour bypass](docs/coffs-harbour-bypass.jpg) Coffs Harbour bypass |
 | ![The Queensland border sign](docs/queensland-border.jpg) Queensland border | ![Gateway Bridge in Brisbane](docs/gateway-bridge-brisbane.jpg) Gateway Bridge, Brisbane |
+| ![Distance sign on the Pacific Motorway at Wahroonga](docs/sign-pacific-motorway-wahroonga.jpg) Leaving Sydney at Wahroonga | ![Overhead signs for Brisbane and the Logan Motorway](docs/sign-brisbane-logan-motorway.jpg) Overhead signs on the way into Brisbane |
 
 *Taken in the game with graphics settings raised. Brightness and colour were adjusted afterwards.*
 
