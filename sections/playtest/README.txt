@@ -15,7 +15,8 @@ To remove it, delete the zip from the mods folder.
 NEW IN THIS VERSION
 - Bridge columns are now only as solid as they look. Before, cars could hit an invisible block at 37 places.
 - Two houses that stood on the lanes, about 193 km and 650 km north of Wahroonga, are gone.
-- Sign posts no longer show through the front of the signs (about 2,400 posts). Two trees in front of a sign are gone.
+- Sign posts no longer show through the front of the signs (about 2,400 posts). About 630 trees whose branches
+  covered signs are gone.
 - Loading another map after this one no longer causes an error.
 
 GOOD TO KNOW

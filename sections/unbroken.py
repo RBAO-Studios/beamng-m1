@@ -57,6 +57,7 @@ for n,j in enumerate(SEC,1):
     for jj,sd in((j,-1),(j-1,1)):
         if jj in SEC and jj+1 in SEC:p,d=seam(jj);keep&=((P[:,:2]+c-p)@d)*sd>0
     for q in NOTREE.get(j,[]):k_=np.hypot(*(P[:,:2]-q).T)<.5;assert k_.sum()==1,(j,q,'tree not found');keep&=~k_
+    if os.path.exists(f'{OUT}/notree_{j}.json'):keep[json.load(open(f'{OUT}/notree_{j}.json'))]=False   # signview.py
     from_=len(idx['cells'])+1;key=np.char.add(np.char.add('m1_',z['n']),np.where((z['d']<15)&(z['bush']==0),'_solid',''))[keep]
     for k in np.unique(key):
         if k not in idx['plants']:idx['plants'].append(str(k))

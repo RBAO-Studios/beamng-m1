@@ -20,3 +20,4 @@ Traffic: lanes.py OUT (after unbroken.py, writes levels/m1_unbroken/traffic/N.js
 Roads on top of each other: roadfix.py OUT N for every section (after the road shapes, before unbroken.py), roadfix_check.py OUT N checks it. They go into m1_unbroken_roads_*.zip.
 Bridge piers that were solid wider than they look: pierfix.py OUT N for every section built before this fix (after the barrier shapes and lanes.py, before unbroken.py), pierfix_check.py OUT N checks it. They go into m1_unbroken_piers.zip.
 Sign posts that showed through their sign: signfix.py OUT N for every section (after the sign shapes, before unbroken.py), signfix_check.py OUT N checks it. They go into m1_unbroken_signs.zip. build.py no longer makes the fault.
+Trees that reach in front of signs: signview.py OUT for every section (after cards.py, again after any change of trees or signs), before unbroken.py.
