@@ -104,9 +104,13 @@ function M.ahead(side, metres)
   return out
 end
 
-function M.onClientStartMission()
-  reset()
-  if not data then return end
+-- The game can still have this file loaded when another level starts: then it must do nothing there.
+local function elsewhere(path)
+  if type(path) ~= 'string' or path == '' then path = getMissionFilename and getMissionFilename() or '' end
+  return path ~= '' and not path:lower():find('/m1_unbroken/', 1, true)
+end
+
+local function begin()
   extensions.load('m1_streamTrees', 'm1_stream', 'm1_map')
   m1_stream.trees = m1_streamTrees
   m1_streamTrees.start(data)
@@ -128,13 +132,32 @@ function M.onClientStartMission()
   end
 end
 
-function M.onClientEndMission()
-  finishRun()
-  if m1_traffic then m1_traffic.stop() end
-  if m1_stream then m1_stream.stop() end
+local function leave(gone)
+  if m1_traffic then pcall(m1_traffic.stop) end
+  if m1_stream then pcall(m1_stream.stop, gone) end
   if m1_map then m1_map.onOtherSection = nil; m1_map.unbroken = nil end
-  data, report = nil, nil
+  data, report, run = nil, nil, nil
 end
+
+function M.onClientStartMission(path)
+  if elsewhere(path) then leave(true); return end
+  reset()
+  if not data then return end
+  local ok, err = pcall(begin)           -- an error here would leave the game on its loading screen for good
+  if not ok then log('E', 'm1_unbroken', 'start: ' .. tostring(err)); leave() end
+end
+
+function M.onClientEndMission()
+  pcall(finishRun)
+  leave()
+  -- When a level is started directly from another one (tools, world editor), the game forgets to unload this file, and the
+  -- next level would get it in place of its own. Not in the middle of the hook: the other files still have to hear it.
+  pcall(function()
+    extensions.setCompletedCallback('onClientEndMission', function() if rawget(_G, 'mainLevel') == M then extensions.unload('mainLevel') end end)
+  end)
+end
+
+function M.onExtensionUnloaded() leave(elsewhere()) end
 
 local tick = 0
 local function update(dtReal)

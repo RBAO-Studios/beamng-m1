@@ -255,8 +255,8 @@ function M.start(i)
   homes = {}
 end
 
-function M.stop()
-  if sets and index then pcall(function() for _, s in pairs(sets) do clear(s) end end) end
+function M.stop(gone)                    -- gone: the level has been taken away already, its objects must not be touched
+  if sets and index and not gone then pcall(function() for _, s in pairs(sets) do clear(s) end end) end
   if M.trees and M.trees.stop then M.trees.stop() end
   index, sets, frame = nil, nil, nil
 end

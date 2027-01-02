@@ -50,7 +50,9 @@ function T.start(i)
   end
   T.stats.made = n
   -- which place the game wants to find a plant by: the one it is at, or the one it goes to
-  local it = free[1][#free[1]]
+  local it
+  for k = 1, #i.plants do it = it or (free[k] and free[k][#free[k]]) end
+  if not it then log('W', 'm1_trees', 'the plants of this road are not in this level'); data = nil; return end
   local x, y = it.x + 1000, it.y + 700
   for try = 1, 2 do
     T.KEYNEW = try == 2
