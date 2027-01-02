@@ -41,10 +41,18 @@ The green **Code** button downloads the build scripts and an early test level, n
 - Traffic is new. In a busy test with 11 vehicles, one car stopped dead and caused a pile-up. Night driving, lane ends and the joins between sections are not yet tested with traffic.
 - Parked cars are only scenery.
 - The first time you choose a far start point, such as Brisbane, the game can look frozen for more than 30 seconds. Give it a minute.
-- **Known problem:** a house stands on the northbound lanes near Nerong, about 193 km from Wahroonga. Slow down there. The next version will fix it.
 - It has had little testing on other PCs. If it does not load on yours, please tell us.
 
-To check that your download is complete, its SHA256 is `bf480ed4c726205a1cc94ceabc2784c5101f9560b6bc2d378c6290fc654e86f4`.
+To check that your download is complete, its SHA256 is `ae22dec1b862982959c28b5d00ae078a1e1f5b62c84c1db0ded1e9f39a5684dc`.
+
+### New in the 2 January 2027 version
+
+If you have the older file, replace it. Do not keep both.
+
+- Cars no longer hit invisible blocks beside bridge columns.
+- Two houses that stood on the lanes are gone.
+- Sign posts no longer show through the front of signs, and trees that covered signs are gone.
+- Switching straight to another map no longer causes an error.
 
 ## What is in the map
 
