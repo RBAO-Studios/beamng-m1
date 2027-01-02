@@ -37,6 +37,7 @@ The green **Code** button downloads the build scripts and an early test level, n
 - Traffic is new. In a busy test with 11 vehicles, one car stopped dead and caused a pile-up. Night driving, lane ends and the joins between sections are not yet tested with traffic.
 - Parked cars are only scenery.
 - The first time you choose a far start point, such as Brisbane, the game can look frozen for more than 30 seconds. Give it a minute.
+- **Known problem:** a house stands on the northbound lanes near Nerong, about 193 km from Wahroonga. Slow down there. The next version will fix it.
 - It has had little testing on other PCs. If it does not load on yours, please tell us.
 
 To check that your download is complete, its SHA256 is `bf480ed4c726205a1cc94ceabc2784c5101f9560b6bc2d378c6290fc654e86f4`.
