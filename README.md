@@ -6,6 +6,10 @@ This is an early playtest, made by **RBAO Studio Development** and **Claude** (A
 
 ![A yellow car on the Hawkesbury River bridge at sunset, with the title M1 Sydney to Brisbane](docs/title.jpg)
 
+**[Watch the video on YouTube](https://youtu.be/tKfEvPc0Rqo)**
+
+[![Watch the video: a truck on the M1 with the title 1:1 scale, Sydney to Brisbane, 908 km](docs/video-thumbnail.jpg)](https://youtu.be/tKfEvPc0Rqo)
+
 | | |
 | --- | --- |
 | ![Hawkesbury River bridge from the air](docs/hawkesbury-river-bridge-aerial.jpg) Hawkesbury River bridge | ![Mooney Mooney Creek bridge](docs/mooney-mooney-creek-bridge.jpg) Mooney Mooney Creek bridge |
