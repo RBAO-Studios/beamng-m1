@@ -12,6 +12,9 @@ This is an early playtest, made by **RBAO Studio Development** and **Claude** (A
 | ![A truck on the motorway near Mount White](docs/truck-traffic-mount-white.jpg) Truck traffic near Mount White | ![Green hills beside the Coffs Harbour bypass](docs/coffs-harbour-bypass.jpg) Coffs Harbour bypass |
 | ![The Queensland border sign](docs/queensland-border.jpg) Queensland border | ![Gateway Bridge in Brisbane](docs/gateway-bridge-brisbane.jpg) Gateway Bridge, Brisbane |
 | ![Distance sign on the Pacific Motorway at Wahroonga](docs/sign-pacific-motorway-wahroonga.jpg) Leaving Sydney at Wahroonga | ![Overhead signs for Brisbane and the Logan Motorway](docs/sign-brisbane-logan-motorway.jpg) Overhead signs on the way into Brisbane |
+| ![Long steep descent warning sign](docs/sign-long-steep-descent.jpg) Long steep descent warning sign | ![Hunter Valley Vineyards sign](docs/sign-hunter-valley-vineyards.jpg) Hunter Valley Vineyards sign |
+| ![Byron Bay tourist drive sign](docs/sign-byron-bay-tourist-drive.jpg) Byron Bay tourist drive sign | ![Gateway Motorway exit sign](docs/sign-gateway-motorway.jpg) Gateway Motorway exit sign |
+| ![Sunshine Coast and Redcliffe sign](docs/sign-sunshine-coast.jpg) Sunshine Coast and Redcliffe sign | ![Sugar cane north of Harwood](docs/harwood-sugar-cane.jpg) Sugar cane north of Harwood |
 
 *Taken in the game with graphics settings raised. Brightness and colour were adjusted afterwards.*
 
