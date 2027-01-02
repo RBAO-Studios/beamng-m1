@@ -16,9 +16,9 @@ This is an early playtest, made by **RBAO Studio Development** and **Claude** (A
 
 ## Download and play
 
-> **The download is still being uploaded.** The link will appear here as soon as it is ready.
+**[Download the map from Google Drive](https://drive.google.com/drive/folders/1z8BE8YQr2u4I7v_GPNUem9aZ2wutlQTB?usp=sharing)**
 
-1. Download `m1_unbroken_playtest.zip` (2.08 GB) from the [Releases page](https://github.com/RBAO-Studios/beamng-m1/releases).
+1. Open the Google Drive folder above and download `m1_unbroken_playtest.zip` (2.08 GB). Google may say that the file is too large to scan for viruses. That is normal for a file this size.
 2. Close BeamNG.drive.
 3. Put the zip in your BeamNG `mods` folder. **Do not unpack it.** To find the folder, open the BeamNG launcher, choose **Manage User Folder**, open the folder, then `mods`.
 4. Keep at least 6 GB free on that drive, because the game stores its own copy of the roads as you drive.
@@ -37,7 +37,9 @@ The green **Code** button downloads the build scripts and an early test level, n
 - Traffic is new. In a busy test with 11 vehicles, one car stopped dead and caused a pile-up. Night driving, lane ends and the joins between sections are not yet tested with traffic.
 - Parked cars are only scenery.
 - The first time you choose a far start point, such as Brisbane, the game can look frozen for more than 30 seconds. Give it a minute.
-- It has only been tested on that one PC. If it does not load on yours, please tell us.
+- It has had little testing on other PCs. If it does not load on yours, please tell us.
+
+To check that your download is complete, its SHA256 is `bf480ed4c726205a1cc94ceabc2784c5101f9560b6bc2d378c6290fc654e86f4`.
 
 ## What is in the map
 
@@ -70,7 +72,7 @@ Some things are estimates. Some of the height surveys are older than the motorwa
 
 | Place | What it holds |
 | --- | --- |
-| [Releases](https://github.com/RBAO-Studios/beamng-m1/releases) | The playable map |
+| [Google Drive](https://drive.google.com/drive/folders/1z8BE8YQr2u4I7v_GPNUem9aZ2wutlQTB?usp=sharing) | The playable map (not stored in this repository) |
 | [`sections` branch](https://github.com/RBAO-Studios/beamng-m1/tree/sections/sections) | Scripts for the full route. Start with `HOWTO.txt` |
 | `build-…` branches | Built parts of the map, used to put it together |
 | `mod/` and `converter/` on this branch | The first 10 km test level (Cowan to Mount White) and its scripts |
