@@ -31,7 +31,7 @@ def hip(M,c,a,b,X,Y,z,rise,ov,mat,gable):  # roof with a ridge along the long si
 def shoelace(p):p=np.array(p);return abs(np.sum(p[:,0]*np.roll(p[:,1],-1)-np.roll(p[:,0],-1)*p[:,1]))/2
 def pick():                                # which outlines are built, with floor heights
     import terrain as TR
-    raw=json.load(open(HERE+'/poi/buildings.json'));insite={i for s in areas.SITES for i in s['b']};RS=TR.road_samples(2.);K=cKDTree(RS[:,:2]);out=[]
+    raw=json.load(open(HERE+'/poi/buildings.json'));insite={i for s in areas.SITES for i in s['b']};RS=TR.road_samples(2.);RS=np.concatenate([RS[:,:2]]+[at(c,q,-lp(c,'L',q)-lp(c,'sl',q)+(lp(c,'L',q)+lp(c,'sl',q)+lp(c,'R',q)+lp(c,'sr',q))*f)[:,:2] for c,u,v in((chains[0],S0,S1),(chains[1],SB0,SB1)) for q in(np.arange(max(0,u-1500),u,2.),np.arange(v,min(length(c),v+1500),2.)) if len(q) for f in np.linspace(0,1,9)]);K=cKDTree(RS);out=[]   # also the motorway past both ends: the unbroken map shows these buildings beside the next section's road
     c=np.array([np.mean(b['p'],0) for b in raw])-[CX,CY];d=TR.RT.query(c,distance_upper_bound=WIDE_)[0];idx=[i for i in np.where(np.isfinite(d))[0] ]+[i for i in insite if not np.isfinite(d[i])]
     import shapely
     for i in idx:

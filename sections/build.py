@@ -309,7 +309,8 @@ def barrier_part():
         for M in(HI[k],LO[k]):
             box(M,cx,cy,h-2.9,h-1.7,nx,ny,w*.92,.8,'m1_concrete',True)
             for q in((-.55,.55) if w>6 else (0,)):box(M,cx+nx*w*q,cy+ny*w*q,b-2,h-2.8,nx,ny,.9 if w>6 else 1.1,.6,'m1_concrete')
-        box(COL[k],cx,cy,b-2,h-1.7,nx,ny,w*.8,.7,'m1_concrete')
+        for q in((-.55,.55) if w>6 else (0,)):box(COL[k],cx+nx*w*q,cy+ny*w*q,b-2,h-2.8,nx,ny,.9 if w>6 else 1.1,.6,'m1_concrete')   # solid as drawn: a wider block hit cars in the next lane (see pierfix.py)
+        box(COL[k],cx,cy,h-2.9,h-1.7,nx,ny,w*.92,.8,'m1_concrete',True)
     for x,y,h,a in I['posts']:
         x-=CX;y-=CY
         if TR.RT.query([x,y])[0]>60 or SITES.in_bays(x,y) or AR.inside(x,y):continue

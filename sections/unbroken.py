@@ -11,6 +11,7 @@ def seam(j):                               # line between section j and j+1, in 
     if str(j) in S6:return tuple(np.array(q) for q in S6[str(j)])
     s=R[j-1]['nb'][1];d=C.at(nb,s+30,0.)[:2]-C.at(nb,s-30,0.)[:2];d/=np.hypot(*d);return C.at(nb,s,0.)[:2],d
 HOW=os.environ.get('SOLID','joined')
+DROP={(3,'town_48_29'),(11,'town_m26_m55')}  # single houses just past a section's end, on the lanes of the next section (town.py now avoids them)
 LIFT=20.                                 # metres the whole map stands higher: BeamNG keeps a solid floor at height 0 in levels without terrain (Tugun tunnel: -5.8 m)
 idx=dict(lift=LIFT,sections=[],pieces=[],seams=[],spawns=[],cells=[],plants=[]);M={};plants={};items={};paths=dict(nb=[],sb=[])
 KIND=dict(ground='ground',road='road',barrier='barrier',sign='sign',site='site',town='town')
@@ -21,6 +22,7 @@ for n,j in enumerate(SEC,1):
     for part,k in KIND.items():
         f=W+f"build_{part}{'_u' if part=='ground' else ''}.json"
         for o in json.load(open(f))['objs']:
+            if (j,o['name']) in DROP:continue
             if o['name']=='water':kk,r='far',99999.
             else:kk=('far' if o['group']=='M1_far' else k);r=2048. if kk=='far' else 256.
             p=f"/levels/m1_unbroken/art/shapes/r{j}/{o['name']}.dae" if part=='ground' else f"/levels/{lv(j)}/art/shapes/{o['name']}.dae"
@@ -66,6 +68,8 @@ from pool import need;idx['pool']=need(B,idx);print('plants kept ready',sum(idx[
 fx={}
 for j in SEC:                                          # roadfix.py: road shapes without hidden layers
     f=f'{OUT}/roadfix_{j}.json';fx.update(json.load(open(f)) if os.path.exists(f) else {})
+for j in SEC:                                          # pierfix.py: bridge piers as solid as they look
+    f=f'{OUT}/pierfix_{j}.json';fx.update(json.load(open(f)) if os.path.exists(f) else {})
 for p in idx['pieces']:p['f']=fx.get(p['f'],p['f'])
 print('road shapes replaced',len(fx));json.dump(idx,open(B+'/index.json','w'),separators=(',',':'));M['m1_treecards']={'name':'m1_treecards','mapTo':'m1_treecards','class':'Material','version':1.5,'persistentId':str(uuid.uuid5(uuid.UUID('6f1d7d1e-3b0c-4c53-9a77-0d1a5c0b7e10'),'treecards')),'Stages':[dict(baseColorMap='/levels/m1_unbroken/art/textures/m1_treecards_b.color.png',baseColorFactor=[.75,.75,.75,1],emissive=True,emissiveFactor=[.35,.35,.35],emissiveMap='/levels/m1_unbroken/art/textures/m1_treecards_b.color.png',emissiveIntensityNits=20000,opacityMap='/levels/m1_unbroken/art/textures/m1_treecards_o.data.png',metallicFactor=0,roughnessFactor=1),{},{},{}],'alphaTest':True,'alphaRef':115,'castShadows':False,'materialTag0':'m1'}
 g_=json.loads(json.dumps(M['m1_treecards']).replace('m1_treecards','m1_treecards_g'));g_['persistentId']=str(uuid.uuid5(uuid.UUID('6f1d7d1e-3b0c-4c53-9a77-0d1a5c0b7e10'),'treecards_g'));M['m1_treecards_g']=g_
